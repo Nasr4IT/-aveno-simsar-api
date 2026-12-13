@@ -19,8 +19,9 @@ class UserController extends Controller
         return view('site.users.show', [
             'user' => $user,
             'summary' => $ratings->summary($user),
-            'soldCount' => $user->ads()->where('status', 'sold')->count(),
-            'ads' => $user->ads()->approved()->with(['images', 'city'])->latest()->paginate(12, ['*'], 'ads'),
+            // Anonymous donation requests never appear on (or count toward) a profile.
+            'soldCount' => $user->ads()->where('status', 'sold')->where('hide_identity', false)->count(),
+            'ads' => $user->ads()->approved()->where('hide_identity', false)->with(['images', 'city'])->latest()->paginate(12, ['*'], 'ads'),
             'ratings' => $user->ratingsReceived()->with('raterUser')->latest()->paginate(10, ['*'], 'ratings'),
             'iBlocked' => app(UserBlockService::class)->hasBlocked(auth()->user(), $user),
             'blockedEitherWay' => auth()->check() && app(UserBlockService::class)->isBlockedBetween(auth()->user(), $user),

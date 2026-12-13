@@ -191,6 +191,7 @@
         .ad-card .img .noimg { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--border); }
         .ad-card .pill { position: absolute; top: 10px; inset-inline-start: 10px; background: var(--teal); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; box-shadow: 0 4px 10px rgba(0,0,0,.15); }
         .ad-card .pill.sold { background: #3730a3; }
+        .ad-card .pill.gift { background: #c2410c; }
         .ad-card .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 3px; }
         .ad-card .title { font-weight: 700; font-size: 14px; color: var(--navy); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em; }
         .ad-card .price { color: var(--teal-dark); font-weight: 800; font-size: 15px; }

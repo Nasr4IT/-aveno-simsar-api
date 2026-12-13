@@ -19,6 +19,13 @@
                     <option value="{{ $c->id }}">{{ $c->localized('name') }}</option>
                 @endforeach
             </select>
+            <label>{{ __('نوع القسم') }}</label>
+            <select name="kind">
+                @foreach (\App\Models\Category::KINDS as $kind)
+                    <option value="{{ $kind }}">{{ \App\Models\Category::kindLabel($kind) }}</option>
+                @endforeach
+            </select>
+            <p class="muted" style="font-size:12.5px; margin:4px 0 0">{{ __('أقسام التبرع بلا سعر ولا يمكن تمييزها مقابل دفع. في "طلبات تبرع" يمكن للمعلن إخفاء هويته. الفئة الفرعية تأخذ نوع الفئة الرئيسية تلقائيًا.') }}</p>
             <button class="btn btn-primary" type="submit" style="margin-top:12px">{{ __('إضافة') }}</button>
         </form>
     </div>
@@ -29,6 +36,9 @@
                 <div>
                     <strong>{{ $category->localized('name') }}</strong>
                     <span class="muted">({{ $category->slug }})</span>
+                    @if ($category->kind !== \App\Models\Category::KIND_SALE)
+                        <span class="badge badge-pending">{{ \App\Models\Category::kindLabel($category->kind) }}</span>
+                    @endif
                     @if ($category->is_active)
                         <span class="badge badge-approved">{{ __('مفعّلة') }}</span>
                     @else
@@ -56,6 +66,14 @@
                     <input type="text" name="name_en" value="{{ $category->name_en }}">
                     <label>{{ __('ترتيب العرض') }}</label>
                     <input type="number" name="sort_order" value="{{ $category->sort_order }}">
+                    @unless ($category->parent_id)
+                        <label>{{ __('نوع القسم') }}</label>
+                        <select name="kind">
+                            @foreach (\App\Models\Category::KINDS as $kind)
+                                <option value="{{ $kind }}" @selected($category->kind === $kind)>{{ \App\Models\Category::kindLabel($kind) }}</option>
+                            @endforeach
+                        </select>
+                    @endunless
                     <label><input type="checkbox" name="is_active" value="1" style="width:auto" {{ $category->is_active ? 'checked' : '' }}> {{ __('مفعّلة (تظهر للمستخدمين ويمكن نشر إعلانات جديدة فيها)') }}</label>
                     <button class="btn btn-primary" type="submit" style="margin-top:10px">{{ __('حفظ التعديلات') }}</button>
                 </form>

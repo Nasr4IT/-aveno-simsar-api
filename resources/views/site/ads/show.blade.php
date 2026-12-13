@@ -50,7 +50,7 @@
                     </div>
                 @endif
                 <div class="row">
-                    <div class="price-big">{{ $ad->price !== null ? number_format($ad->price, 0).' '.$ad->currency : __('السعر عند التواصل') }}</div>
+                    <div class="price-big">@include('site.partials.price', ['ad' => $ad])</div>
                     @if ($ad->is_negotiable)
                         <span class="badge badge-approved">{{ __('قابل للتفاوض') }}</span>
                     @endif
@@ -80,13 +80,27 @@
 
         <aside>
             <div class="card">
-                <a class="seller" href="{{ route('site.users.show', $ad->user) }}">
-                    @include('site.partials.avatar', ['user' => $ad->user])
-                    <div>
-                        <strong>{{ $ad->user->name }}</strong>
-                        <div>@include('site.partials.rating-stars', ['average' => $ad->user->rating_average, 'count' => $ad->user->rating_count])</div>
+                @if ($ad->hidesOwnerFrom(auth()->user()))
+                    {{-- Anonymous donation request: no name, photo, rating or profile link. --}}
+                    <div class="seller">
+                        <span class="avatar" style="width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:var(--teal-soft);color:var(--teal-dark)">@include('site.partials.icon', ['name' => 'user', 'size' => 22])</span>
+                        <div>
+                            <strong>{{ \App\Models\User::anonymousName() }}</strong>
+                            <div class="muted small">{{ __('اختار صاحب الطلب إخفاء هويته. تواصل معه عبر المراسلة.') }}</div>
+                        </div>
                     </div>
-                </a>
+                @else
+                    <a class="seller" href="{{ route('site.users.show', $ad->user) }}">
+                        @include('site.partials.avatar', ['user' => $ad->user])
+                        <div>
+                            <strong>{{ $ad->user->name }}</strong>
+                            <div>@include('site.partials.rating-stars', ['average' => $ad->user->rating_average, 'count' => $ad->user->rating_count])</div>
+                            @if ($ad->hide_identity)
+                                <div class="muted small">{{ __('هويتك مخفية عن الآخرين في هذا الإعلان.') }}</div>
+                            @endif
+                        </div>
+                    </a>
+                @endif
                 <div class="actions">
                     @auth
                         @if ($ad->user_id === auth()->id())

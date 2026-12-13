@@ -18,6 +18,10 @@ class FeatureController extends Controller
     {
         abort_unless($ad->isOwnedBy($request->user()), 404);
 
+        if (! $ad->isForSale()) {
+            return redirect()->route('site.my.ads')->withErrors(['ad' => __('لا يمكن تمييز إعلانات التبرع.')]);
+        }
+
         return view('site.my.feature', [
             'ad' => $ad,
             'packages' => AdPackage::where('is_active', true)->orderBy('duration_days')->get(),

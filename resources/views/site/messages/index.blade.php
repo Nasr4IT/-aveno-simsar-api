@@ -18,7 +18,7 @@
                     <a class="convo" href="{{ route('site.messages.show', $conversation) }}">
                         @if ($cover)<img src="{{ $cover->url }}" alt="">@endif
                         <div class="who">
-                            <strong>{{ $other->name }}</strong>
+                            <strong>{{ $conversation->nameShownTo($other, auth()->user()) }}</strong>
                             <span class="muted small">{{ $conversation->ad->title }}</span>
                         </div>
                         @if ($conversation->unread_count)

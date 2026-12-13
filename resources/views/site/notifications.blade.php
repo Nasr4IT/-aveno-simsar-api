@@ -32,7 +32,7 @@
                         $text = match ($data['type'] ?? null) {
                             'ad_approved' => __('تمت الموافقة على إعلانك ":title" وهو الآن منشور.', ['title' => $data['title'] ?? '']),
                             'ad_rejected' => __('تم رفض إعلانك ":title": :reason', ['title' => $data['title'] ?? '', 'reason' => $data['reason'] ?? '']),
-                            'new_message' => __('رسالة جديدة من :name', ['name' => $data['sender_name'] ?? '']),
+                            'new_message' => __('رسالة جديدة من :name', ['name' => ! empty($data['sender_anonymous']) ? \App\Models\User::anonymousName() : ($data['sender_name'] ?? '')]),
                             'new_rating' => __('قيّمك :name بـ :score نجوم', ['name' => $data['rater_name'] ?? '', 'score' => $data['score'] ?? '']),
                             'feature_approved' => __('تم تأكيد الدفع وتمييز إعلانك ":title" حتى :date.', ['title' => $data['title'] ?? '', 'date' => substr($data['featured_until'] ?? '', 0, 10)]),
                             'feature_rejected' => __('تم رفض طلب تمييز إعلانك ":title": :reason', ['title' => $data['title'] ?? '', 'reason' => $data['reason'] ?? '']),

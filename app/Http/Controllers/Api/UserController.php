@@ -18,8 +18,9 @@ class UserController extends Controller
         abort_if($user->is_banned, 404);
 
         $user->load(['governorate', 'city'])->loadCount([
-            'ads as active_ads_count' => fn ($q) => $q->where('status', 'approved'),
-            'ads as sold_ads_count' => fn ($q) => $q->where('status', 'sold'),
+            // Anonymous donation requests aren't counted — they mustn't be traceable.
+            'ads as active_ads_count' => fn ($q) => $q->where('status', 'approved')->where('hide_identity', false),
+            'ads as sold_ads_count' => fn ($q) => $q->where('status', 'sold')->where('hide_identity', false),
         ]);
 
         $viewer = request()->user() ?? auth('sanctum')->user();

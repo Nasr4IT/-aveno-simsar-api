@@ -7,6 +7,7 @@ use App\Models\Category;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class CategoryManagementController extends Controller
 {
@@ -23,7 +24,9 @@ class CategoryManagementController extends Controller
             'parent_id' => ['nullable', 'exists:categories,id'],
             'name_ar' => ['required', 'string', 'max:100'],
             'name_en' => ['nullable', 'string', 'max:100'],
+            'kind' => ['nullable', Rule::in(Category::KINDS)],
         ]);
+        $data['kind'] ??= Category::KIND_SALE;
 
         Category::create([...$data, 'slug' => Str::slug($data['name_en'] ?? $data['name_ar']).'-'.Str::random(4)]);
 
@@ -39,7 +42,9 @@ class CategoryManagementController extends Controller
             'name_ar' => ['required', 'string', 'max:100'],
             'name_en' => ['nullable', 'string', 'max:100'],
             'sort_order' => ['nullable', 'integer'],
+            'kind' => ['nullable', Rule::in(Category::KINDS)],
         ]);
+        $data = array_filter($data, fn ($v, $k) => $k !== 'kind' || $v !== null, ARRAY_FILTER_USE_BOTH);
 
         // Plain HTML checkboxes are simply absent from the request when
         // unchecked, not sent as false — read it explicitly rather than via

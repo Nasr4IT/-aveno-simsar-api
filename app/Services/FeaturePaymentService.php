@@ -40,6 +40,7 @@ class FeaturePaymentService
         $errors = match (true) {
             $ad->user_id !== $seller->id => ['ad' => __('يمكنك تمييز إعلاناتك فقط.')],
             $ad->status !== 'approved' => ['ad' => __('يمكن تمييز الإعلانات المنشورة فقط.')],
+            ! $ad->isForSale() => ['ad' => __('لا يمكن تمييز إعلانات التبرع.')],
             ! $package->is_active => ['ad_package_id' => __('هذه الباقة غير متاحة حاليًا.')],
             $ad->hasPendingFeatureRequest() => ['ad' => __('لديك طلب تمييز قيد المراجعة لهذا الإعلان.')],
             default => null,

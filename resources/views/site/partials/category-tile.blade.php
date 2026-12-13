@@ -1,12 +1,5 @@
-{{-- Category tile for the home grid. Icon chosen by slug; falls back to a generic box for admin-created categories. --}}
-@php
-    $icon = match ($category->slug) {
-        'cars' => 'car',
-        'real-estate' => 'house',
-        'motorcycles' => 'bike',
-        default => 'box',
-    };
-@endphp
+{{-- Category tile for the home grid. Icon: Category::iconName() (by slug, then by kind). --}}
+@php $icon = $category->iconName(); @endphp
 <a class="cat-tile" href="{{ route('site.explore', ['category_id' => $category->id]) }}">
     <div class="icon">@include('site.partials.icon', ['name' => $icon, 'size' => 24])</div>
     <div>

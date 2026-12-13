@@ -15,6 +15,9 @@ class AdResource extends JsonResource
             'title' => $this->title,
             'slug' => $this->slug,
             'description' => $this->when($request->routeIs('*.show'), $this->description),
+            // sale | donation_request | free_giveaway (the section's kind). Only
+            // sale ads have a price; show a "donation" / "free" badge otherwise.
+            'kind' => $this->kind ?? 'sale',
             'price' => $this->price !== null ? (float) $this->price : null,
             'currency' => $this->currency,
             'status' => $this->status,
@@ -28,6 +31,7 @@ class AdResource extends JsonResource
             'allow_chat' => (bool) $this->allow_chat,
             'allow_calls' => (bool) $this->allow_calls,
             'hide_phone' => (bool) $this->hide_phone,
+            'hide_identity' => (bool) $this->hide_identity,
             // Detail only: the seller's phone, when they allow calls and
             // haven't hidden it, and only to a logged-in viewer (so the
             // numbers can't be scraped anonymously). null otherwise.
@@ -45,7 +49,10 @@ class AdResource extends JsonResource
             'category' => new CategoryResource($this->whenLoaded('category')),
             'governorate' => $this->whenLoaded('governorate'),
             'city' => $this->whenLoaded('city'),
-            'user' => new UserResource($this->whenLoaded('user')),
+            // An anonymous donation request shows a stand-in, not the poster.
+            'user' => $this->whenLoaded('user', fn () => $this->resource->hidesOwnerFrom($request->user() ?? auth('sanctum')->user())
+                ? UserResource::anonymous()
+                : new UserResource($this->user)),
             'images' => $this->whenLoaded('images', fn () => $this->images->map(fn ($i) => [
                 'id' => $i->id, 'url' => $i->url, 'is_cover' => $i->is_cover,
             ])),

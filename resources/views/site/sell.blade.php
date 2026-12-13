@@ -11,7 +11,7 @@
                 @foreach ($categories as $category)
                     @php $isSelected = $selected && ($selected->id === $category->id || $selected->parent_id === $category->id); @endphp
                     <a class="cat-tile" style="{{ $isSelected ? 'border-color:var(--teal); background:var(--teal-soft);' : '' }}" href="{{ route('site.sell', ['category_id' => $category->id]) }}">
-                        <div class="icon">@include('site.partials.icon', ['name' => match ($category->slug) { 'cars' => 'car', 'real-estate' => 'house', 'motorcycles' => 'bike', default => 'box' }, 'size' => 24])</div>
+                        <div class="icon">@include('site.partials.icon', ['name' => $category->iconName(), 'size' => 24])</div>
                         <div><strong>{{ $category->localized('name') }}</strong></div>
                         @if ($isSelected) <span style="margin-inline-start:auto;color:var(--teal-dark)">@include('site.partials.icon', ['name' => 'check', 'size' => 18, 'class' => 'pop'])</span> @endif
                     </a>
@@ -47,6 +47,7 @@
                     <label for="title">{{ __('العنوان') }}</label>
                     <input type="text" id="title" name="title" value="{{ old('title') }}" required maxlength="150" placeholder="{{ __('مثال: تويوتا كورولا 2019') }}">
 
+                    @if ($selected->kind === \App\Models\Category::KIND_SALE)
                     <div class="form-grid">
                         <div>
                             <label for="price">{{ __('السعر (اختياري)') }}</label>
@@ -60,9 +61,12 @@
                             </select>
                         </div>
                     </div>
+                    @else
+                        <p class="muted small" style="margin:8px 0 0">{{ $selected->kind === \App\Models\Category::KIND_DONATION_REQUEST ? __('طلبات التبرع بلا سعر. اشرح حاجتك بوضوح، وسيتواصل معك المتبرعون.') : __('التبرع المجاني بلا سعر. سيتواصل معك من يحتاج الغرض.') }}</p>
+                    @endif
 
                     @include('site.partials.location-select', ['governorates' => $governorates, 'required' => true])
-                    @include('site.partials.ad-options')
+                    @include('site.partials.ad-options', ['kind' => $selected->kind])
 
                     @foreach ($selected->attributes_ as $attr)
                         @include('site.partials.attribute-field', ['attr' => $attr, 'enforceRequired' => true])

@@ -20,7 +20,7 @@ class AdFeedQueryService
     public const CARD_RELATIONS = ['images', 'category', 'city', 'governorate', 'user'];
 
     // Query params that are never treated as a dynamic-attribute filter.
-    private const RESERVED_PARAMS = ['category_id', 'governorate_id', 'city_id', 'user_id', 'min_price', 'max_price', 'q', 'page', 'sort', 'lat', 'lng'];
+    private const RESERVED_PARAMS = ['category_id', 'governorate_id', 'city_id', 'user_id', 'kind', 'min_price', 'max_price', 'q', 'page', 'sort', 'lat', 'lng'];
 
     public static function filterRules(): array
     {
@@ -28,6 +28,8 @@ class AdFeedQueryService
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
             // One seller's listings (their public profile's "ads" tab).
             'user_id' => ['nullable', 'integer'],
+            // Only one kind of section: sale | donation_request | free_giveaway.
+            'kind' => ['nullable', 'in:sale,donation_request,free_giveaway'],
             'governorate_id' => ['nullable', 'integer', 'exists:governorates,id'],
             'city_id' => ['nullable', 'integer', 'exists:cities,id'],
             'min_price' => ['nullable', 'numeric', 'min:0'],
@@ -52,7 +54,11 @@ class AdFeedQueryService
             ->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where('category_id', $v))
             ->when($filters['governorate_id'] ?? null, fn ($q, $v) => $q->where('governorate_id', $v))
             ->when($filters['city_id'] ?? null, fn ($q, $v) => $q->where('city_id', $v))
-            ->when($filters['user_id'] ?? null, fn ($q, $v) => $q->where('user_id', $v))
+            // One seller's listings — minus their anonymous donation requests,
+            // which must never be traceable to them (unless it's them asking).
+            ->when($filters['user_id'] ?? null, fn ($q, $v) => $q->where('user_id', $v)
+                ->when($viewer?->id !== (int) $v, fn ($q) => $q->where('hide_identity', false)))
+            ->when($filters['kind'] ?? null, fn ($q, $v) => $q->where('kind', $v))
             ->when($filters['min_price'] ?? null, fn ($q, $v) => $q->where('price', '>=', $v))
             ->when($filters['max_price'] ?? null, fn ($q, $v) => $q->where('price', '<=', $v))
             ->tap(fn ($q) => $this->applyAttributeFilters($q, $queryParams, $filters['category_id'] ?? null));

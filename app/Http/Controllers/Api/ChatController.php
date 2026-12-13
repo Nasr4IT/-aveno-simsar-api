@@ -80,16 +80,21 @@ class ChatController extends Controller
         ]);
 
         $query = $conversation->messages()->with('sender');
+        $conversation->loadMissing('ad');
+        $withConversation = fn ($messages) => $messages->each->setRelation('conversation', $conversation);
 
         if (isset($params['after_id'])) {
-            return MessageResource::collection($query->where('id', '>', $params['after_id'])->limit(200)->get());
+            return MessageResource::collection($withConversation($query->where('id', '>', $params['after_id'])->limit(200)->get()));
         }
 
         if (($params['order'] ?? 'asc') === 'desc') {
             $query->reorder()->orderByDesc('created_at')->orderByDesc('id');
         }
 
-        return MessageResource::collection($query->paginate(50)->withQueryString());
+        $page = $query->paginate(50)->withQueryString();
+        $withConversation($page->getCollection());
+
+        return MessageResource::collection($page);
     }
 
     // POST /api/conversations/{conversation}/read — marks the other person's
@@ -125,7 +130,7 @@ class ChatController extends Controller
         $conversation->update(['last_message_at' => now()]);
 
         $recipient->notify(new NewMessageReceived($message));
-        $push->sendToUser($recipient, "رسالة جديدة من {$request->user()->name}", $data['body'], ['type' => 'new_message', 'conversation_id' => $conversation->id]);
+        $push->sendToUser($recipient, 'رسالة جديدة من '.$conversation->nameShownTo($request->user(), $recipient), $data['body'], ['type' => 'new_message', 'conversation_id' => $conversation->id]);
 
         return new MessageResource($message);
     }

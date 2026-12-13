@@ -8,6 +8,7 @@ use App\Models\Category;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 // See docs/API_CONTRACT.md § Admin ▸ Categories. All routes require the "admin" middleware.
 class AdminCategoryController extends Controller
@@ -24,7 +25,9 @@ class AdminCategoryController extends Controller
             'name_ar' => ['required', 'string', 'max:100'],
             'name_en' => ['nullable', 'string', 'max:100'],
             'sort_order' => ['nullable', 'integer'],
+            'kind' => ['nullable', Rule::in(Category::KINDS)],
         ]);
+        $data['kind'] ??= Category::KIND_SALE;
 
         $category = Category::create([...$data, 'slug' => Str::slug($data['name_en'] ?? $data['name_ar']).'-'.Str::random(4)]);
 
@@ -38,6 +41,7 @@ class AdminCategoryController extends Controller
             'name_en' => ['nullable', 'string', 'max:100'],
             'is_active' => ['sometimes', 'boolean'],
             'sort_order' => ['sometimes', 'integer'],
+            'kind' => ['sometimes', Rule::in(Category::KINDS)],
         ]));
 
         return new CategoryResource($category);

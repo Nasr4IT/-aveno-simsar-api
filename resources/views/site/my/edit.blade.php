@@ -38,8 +38,10 @@
             <label for="title">{{ __('العنوان') }}</label>
             <input type="text" id="title" name="title" value="{{ old('title', $ad->title) }}" required maxlength="150">
 
-            <label for="price">{{ __('السعر (:currency) — اتركه فارغًا لـ "السعر عند التواصل"', ['currency' => $ad->currency]) }}</label>
-            <input type="number" id="price" name="price" value="{{ old('price', $ad->price !== null ? (float) $ad->price : '') }}" min="0" step="any">
+            @if ($ad->isForSale())
+                <label for="price">{{ __('السعر (:currency) — اتركه فارغًا لـ "السعر عند التواصل"', ['currency' => $ad->currency]) }}</label>
+                <input type="number" id="price" name="price" value="{{ old('price', $ad->price !== null ? (float) $ad->price : '') }}" min="0" step="any">
+            @endif
 
             @foreach ($ad->category->attributes_ as $attr)
                 @include('site.partials.attribute-field', ['attr' => $attr, 'value' => $values[$attr->key] ?? null, 'enforceRequired' => false])
@@ -48,7 +50,7 @@
             <label for="description">{{ __('الوصف') }}</label>
             <textarea id="description" name="description" rows="5" required maxlength="5000">{{ old('description', $ad->description) }}</textarea>
 
-            @include('site.partials.ad-options', ['ad' => $ad])
+            @include('site.partials.ad-options', ['ad' => $ad, 'kind' => $ad->kind])
 
             <div class="row" style="margin-top:16px">
                 <button class="btn btn-primary" type="submit">{{ __('حفظ التعديلات') }}</button>

@@ -2,12 +2,29 @@
 
 namespace App\Http\Resources;
 
+use App\Models\User;
 use App\Support\MediaUrl;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class UserResource extends JsonResource
 {
+    // Stand-in for the poster of an anonymous donation request (Ad::hidesOwnerFrom):
+    // same keys as a real user, but no id, so the app can't link to a profile.
+    public static function anonymous(): array
+    {
+        return [
+            'id' => null,
+            'name' => User::anonymousName(),
+            'avatar_url' => null,
+            'rating_average' => 0.0,
+            'rating_count' => 0,
+            'is_banned' => false,
+            'is_anonymous' => true,
+            'created_at' => null,
+        ];
+    }
+
     public function toArray(Request $request): array
     {
         // Contact details are private. They're returned only to the account

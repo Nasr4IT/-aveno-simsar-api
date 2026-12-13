@@ -18,15 +18,18 @@ class Ad extends Model
         'latitude', 'longitude', 'status', 'rejection_reason',
         'reviewed_by', 'reviewed_at', 'published_at',
         'is_featured', 'ad_package_id', 'featured_until',
-        'is_negotiable', 'address', 'allow_chat', 'allow_calls', 'hide_phone',
+        'is_negotiable', 'address', 'allow_chat', 'allow_calls', 'hide_phone', 'hide_identity',
     ];
 
     // The publish-form options. CONTACT_OPTIONS only change how buyers reach
     // the seller, not what the ad says, so editing just those doesn't send
     // the ad back for review.
-    public const OPTION_FIELDS = ['is_negotiable', 'address', 'allow_chat', 'allow_calls', 'hide_phone'];
+    // hide_identity: a donation request whose poster stays anonymous (see
+    // hidesOwnerFrom()). It changes who is shown, not what the ad says, so
+    // it's treated like a contact option.
+    public const OPTION_FIELDS = ['is_negotiable', 'address', 'allow_chat', 'allow_calls', 'hide_phone', 'hide_identity'];
 
-    public const CONTACT_OPTIONS = ['allow_chat', 'allow_calls', 'hide_phone'];
+    public const CONTACT_OPTIONS = ['allow_chat', 'allow_calls', 'hide_phone', 'hide_identity'];
 
     // Same defaults as the migration, so a freshly created model reports
     // them correctly before it is ever re-read from the database.
@@ -35,7 +38,54 @@ class Ad extends Model
         'allow_chat' => true,
         'allow_calls' => true,
         'hide_phone' => false,
+        'hide_identity' => false,
+        'kind' => Category::KIND_SALE,
     ];
+
+    protected static function booted(): void
+    {
+        // The section decides the rules: ads.kind copies the category's kind;
+        // only sale ads carry a price / "negotiable"; only donation requests
+        // may hide who posted them. Enforced here so the app, the website
+        // and the admin panel can't disagree.
+        static::saving(function (Ad $ad) {
+            if ($ad->isDirty('category_id') || ! $ad->exists) {
+                $ad->kind = Category::whereKey($ad->category_id)->value('kind') ?? Category::KIND_SALE;
+            }
+
+            if ($ad->kind !== Category::KIND_SALE) {
+                $ad->price = null;
+                $ad->is_negotiable = false;
+            }
+
+            if ($ad->kind !== Category::KIND_DONATION_REQUEST) {
+                $ad->hide_identity = false;
+            }
+
+            // A phone number identifies its owner, so an anonymous request
+            // never shows one — donors reach the requester through the chat.
+            if ($ad->hide_identity) {
+                $ad->hide_phone = true;
+            }
+        });
+    }
+
+    public function isForSale(): bool
+    {
+        return $this->kind === Category::KIND_SALE;
+    }
+
+    // An anonymous donation request: everyone except its poster and admins
+    // sees "صاحب الطلب" instead of the poster — on the ad, in lists and in
+    // chats. The poster is never linked to it publicly.
+    public function hidesOwnerFrom(?User $viewer): bool
+    {
+        if (! $this->hide_identity) {
+            return false;
+        }
+
+        return ! $viewer || ($viewer->id !== $this->user_id && ! $viewer->getRoleNames()->contains('admin'));
+    }
 
     public static function optionRules(bool $partial = false): array
     {
@@ -47,6 +97,7 @@ class Ad extends Model
             'allow_chat' => [...$prefix, 'boolean'],
             'allow_calls' => [...$prefix, 'boolean'],
             'hide_phone' => [...$prefix, 'boolean'],
+            'hide_identity' => [...$prefix, 'boolean'],
         ];
     }
 
@@ -86,6 +137,7 @@ class Ad extends Model
             'allow_chat' => 'boolean',
             'allow_calls' => 'boolean',
             'hide_phone' => 'boolean',
+            'hide_identity' => 'boolean',
             'reviewed_at' => 'datetime',
             'published_at' => 'datetime',
             'featured_until' => 'datetime',

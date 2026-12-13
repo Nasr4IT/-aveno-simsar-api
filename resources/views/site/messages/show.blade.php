@@ -1,12 +1,12 @@
 @extends('site.layout')
-@section('title', __('محادثة مع :name', ['name' => $other->name]))
+@section('title', __('محادثة مع :name', ['name' => $otherName]))
 @section('content')
     @php $cover = $conversation->ad->images->firstWhere('is_cover', true) ?? $conversation->ad->images->first(); @endphp
     <div class="section" style="margin-top:20px; max-width:760px; margin-inline:auto">
         <a class="convo card" style="padding:12px 16px; margin-bottom:12px" href="{{ route('site.ads.show', $conversation->ad) }}">
             @if ($cover)<img src="{{ $cover->url }}" alt="">@endif
             <div class="who">
-                <strong>{{ $other->name }}</strong>
+                <strong>{{ $otherName }}</strong>
                 <span class="muted small">{{ __('بخصوص: :title', ['title' => $conversation->ad->title]) }}</span>
             </div>
             <span class="muted">@include('site.partials.icon', ['name' => 'arrow', 'size' => 18, 'class' => 'flip-rtl'])</span>
@@ -37,7 +37,7 @@
             @endif
         </div>
 
-        @unless ($other->trashed())
+        @unless ($other->trashed() || $otherHidden)
             <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px; align-items:start">
                 @include('site.partials.block-button', ['user' => $other, 'iBlocked' => $iBlocked])
             </div>

@@ -163,6 +163,30 @@ class SiteLocalizationTest extends TestCase
         $this->assertSame([], array_values(array_unique($missing)), 'Add these keys to lang/en.json');
     }
 
+    // Laravel's trans_choice() falls back to English when its key isn't in
+    // the current locale's file — even though the Arabic text IS the key —
+    // so Arabic pages showed "7 ads". Every count phrase must be listed in
+    // lang/ar.json (mapped to itself).
+    public function test_every_count_phrase_is_listed_for_arabic(): void
+    {
+        $arabic = json_decode(file_get_contents(lang_path('ar.json')), true, flags: JSON_THROW_ON_ERROR);
+
+        $missing = [];
+        foreach ([...$this->filesIn(resource_path('views'), '.php'), ...$this->filesIn(app_path(), '.php')] as $file) {
+            preg_match_all("/trans_choice\\('((?:[^'\\\\]|\\\\.)*)'/u", file_get_contents($file), $matches);
+            foreach ($matches[1] as $key) {
+                if (! array_key_exists(str_replace("\\'", "'", $key), $arabic)) {
+                    $missing[] = basename($file).': '.$key;
+                }
+            }
+        }
+
+        $this->assertSame([], array_values(array_unique($missing)), 'Add these keys to lang/ar.json (value = the key)');
+
+        Category::factory()->create(['name_ar' => 'سيارات']);
+        $this->get('/')->assertOk()->assertSee('لا إعلانات')->assertDontSee('No ads');
+    }
+
     private function filesIn(string $dir, string $suffix): array
     {
         $found = [];

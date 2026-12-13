@@ -38,7 +38,7 @@
                                         <div>
                                             {{-- The owner can open their own ad in any status (pending/rejected show a notice). --}}
                                             <a href="{{ route('site.ads.show', $ad) }}"><strong>{{ $ad->title }}</strong></a>
-                                            <div class="muted small">{{ $ad->price !== null ? number_format($ad->price, 0).' '.$ad->currency : __('بدون سعر') }} · {{ $ad->created_at->diffForHumans() }}</div>
+                                            <div class="muted small">@if ($ad->isForSale()){{ $ad->price !== null ? number_format($ad->price, 0).' '.$ad->currency : __('بدون سعر') }}@else @include('site.partials.price', ['ad' => $ad])@endif · {{ $ad->created_at->diffForHumans() }}@if ($ad->hide_identity) · {{ __('هويتك مخفية') }}@endif</div>
                                             @if ($ad->status === 'rejected' && $ad->rejection_reason)
                                                 <div class="small" style="color:var(--danger)">{{ __('سبب الرفض: :reason', ['reason' => $ad->rejection_reason]) }}</div>
                                             @endif
@@ -60,8 +60,10 @@
                                             <a class="btn btn-muted btn-sm" href="{{ route('site.my.ads.edit', $ad) }}">{{ __('تعديل') }}</a>
                                         @endif
                                         @if ($ad->status === 'approved')
-                                            <a class="btn btn-primary btn-sm" href="{{ route('site.my.ads.feature', $ad) }}">⭐ {{ __('تمييز') }}</a>
-                                            <form method="POST" action="{{ route('site.my.ads.mark-sold', $ad) }}">@csrf<button class="btn btn-outline btn-sm" type="submit">{{ __('تم البيع') }}</button></form>
+                                            @if ($ad->isForSale())
+                                                <a class="btn btn-primary btn-sm" href="{{ route('site.my.ads.feature', $ad) }}">⭐ {{ __('تمييز') }}</a>
+                                            @endif
+                                            <form method="POST" action="{{ route('site.my.ads.mark-sold', $ad) }}">@csrf<button class="btn btn-outline btn-sm" type="submit">{{ $ad->isForSale() ? __('تم البيع') : __('تم (إغلاق الإعلان)') }}</button></form>
                                         @endif
                                         @if (in_array($ad->status, ['sold', 'expired'], true))
                                             <form method="POST" action="{{ route('site.my.ads.relist', $ad) }}">@csrf<button class="btn btn-outline btn-sm" type="submit">{{ __('إعادة النشر') }}</button></form>

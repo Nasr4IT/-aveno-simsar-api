@@ -35,6 +35,8 @@ This file is the contract between the Laravel backend and the Flutter app. **A r
 | GET | `/categories` | – | top-level categories + `children`, for the home screen |
 | GET | `/categories/{id}` | – | one category + `attributes` (the dynamic spec fields to render for "post an ad") |
 
+Every category has `kind`: `sale` (normal), `donation_request` (people asking for help) or `free_giveaway` (things given away free). A subcategory always has its parent's kind. On the publish form: **no price / currency / negotiable** for the two donation kinds, and a **"hide my identity"** switch (`hide_identity`) only for `donation_request`.
+
 ## Locations
 
 | Method | Path | Auth | Notes |
@@ -45,13 +47,13 @@ This file is the contract between the Laravel backend and the Flutter app. **A r
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| GET | `/ads` | – | public feed, `status=approved` only. Query params: `category_id, governorate_id, city_id, user_id, min_price, max_price, q, sort` (`newest`\|`price_asc`\|`price_desc`\|`popular`\|`nearest`; `nearest` additionally requires `lat`, `lng`) + one param per filterable `category_attribute.key` (e.g. `?fuel_type=بنزين`) |
+| GET | `/ads` | – | public feed, `status=approved` only. Query params: `category_id, governorate_id, city_id, user_id, kind (sale\|donation_request\|free_giveaway), min_price, max_price, q, sort` (`newest`\|`price_asc`\|`price_desc`\|`popular`\|`nearest`; `nearest` additionally requires `lat`, `lng`) + one param per filterable `category_attribute.key` (e.g. `?fuel_type=بنزين`) |
 | GET | `/ads/{id}` | – | full detail (the only endpoint that includes `description`, `attributes` and `user`), increments `views_count` (not for the owner); visible to everyone for `approved` and `sold`, and **to its owner in any status** (send the token) so a pending/rejected ad can be reviewed and edited; 404 for anyone else |
 | GET | `/ads/{id}/similar` | – | same-category ads, price within ±30% when the ad has one — unpaginated, max 10 |
 | GET | `/my/ads` | ✓ | the caller's own ads, any status |
 | GET | `/my/ads/stats` | ✓ | aggregate counts across the caller's ads: by status, total views, favorites, conversations |
-| POST | `/ads` | ✓ | multipart: `category_id, governorate_id, city_id, title, description, price?, currency?, latitude?, longitude?, images[] (1-12), attributes[<key>]=<value>, is_negotiable?, address?, allow_chat? (default true), allow_calls? (default true), hide_phone? (default false)`. Created as `status=pending` |
-| PUT/PATCH | `/ads/{id}` | ✓ (owner) | partial update; edits re-queue the ad for review — except when only `allow_chat`/`allow_calls`/`hide_phone` change |
+| POST | `/ads` | ✓ | multipart: `category_id, governorate_id, city_id, title, description, price?, currency?, latitude?, longitude?, images[] (1-12), attributes[<key>]=<value>, is_negotiable?, address?, allow_chat? (default true), allow_calls? (default true), hide_phone? (default false), hide_identity? (default false; donation_request only)`. Created as `status=pending`. In a donation section `price` is ignored (saved as null) |
+| PUT/PATCH | `/ads/{id}` | ✓ (owner) | partial update; edits re-queue the ad for review — except when only `allow_chat`/`allow_calls`/`hide_phone`/`hide_identity` change |
 | DELETE | `/ads/{id}` | ✓ (owner) | soft delete |
 | POST | `/ads/{id}/images` | ✓ (owner) | multipart: `images[]` — appends photos, up to 12 total; re-queues for review |
 | DELETE | `/ads/{id}/images/{imageId}` | ✓ (owner) | can't remove the ad's last photo |
@@ -60,6 +62,10 @@ This file is the contract between the Laravel backend and the Flutter app. **A r
 | POST | `/ads/{id}/report` | ✓ | body: `{reason: spam\|inappropriate\|scam\|other, details?}` |
 
 For the ad's owner (and admins) every ad also has `rejection_reason` — the admin's text when `status` is `rejected`, else `null`; the key is absent for everyone else. Every ad also has `is_negotiable, address, allow_chat, allow_calls, hide_phone`. `GET /ads/{id}` adds `contact_phone`: the seller's phone when `allow_calls && !hide_phone` and the caller is logged in, else `null`. With `allow_chat: false`, `POST /ads/{id}/conversations` → 422 (unless a conversation already exists).
+
+**Donation sections.** Every ad has `kind` (copied from its category) and `hide_identity`. For `donation_request` / `free_giveaway` ads `price` is always `null` — show a **"طلب تبرع"** / **"مجاني"** badge instead of a price, and hide the ⭐ Feature button (`POST /ads/{id}/feature-requests` → 422). A `sold` donation ad means "done" — label the mark-sold action accordingly.
+
+**Anonymous donation requests** (`hide_identity: true`): to everyone except the poster and admins, the ad's `user` is a stand-in — `{"id": null, "name": "صاحب الطلب", "avatar_url": null, "rating_average": 0, "rating_count": 0, "is_anonymous": true, …}` — so don't link to a profile when `user.id` is `null`. Its phone is always hidden (`hide_phone` is forced on; contact is by chat). The same stand-in replaces the requester in `GET /conversations` (`seller`) and in `GET /conversations/{id}/messages` (`sender` of their messages), and the donor's `new_message` notification has `sender_id: null`, `sender_anonymous: true`. These ads are left out of `GET /ads?user_id=` and the profile counts. The donor can't block the anonymous requester (no id) — **Report** the ad instead.
 
 Every ad returned anywhere has `is_favorited` (for the caller — send the token on public routes too; `false` for guests). Every list (`/ads`, `/ads/{id}/similar`, `/favorites`, `/my/ads`) includes `user` (seller: `id, name, avatar_url, rating_*` — no phone/email), `category`, `governorate`, `city`, `images`.
 
@@ -148,7 +154,7 @@ The seller transfers the package price **inside the Sham Cash app** to the accou
 |---|---|---|---|
 | GET | `/ad-packages` | – | active packages (`id, name_ar, name_en, duration_days, price, currency`) + `meta.shamcash` (where to pay) |
 | GET | `/payments/shamcash` | – | `{account_name, account_number, instructions}` — set by the admin; `account_number` may be `null` if not configured yet (then disable the "pay" step) |
-| POST | `/ads/{id}/feature-requests` | ✓ (owner) | multipart: `ad_package_id`, `receipt` (image, max 8 MB), `transaction_reference?`, `note?` → **201** `PaymentResource` with `status: pending`. 422 if the ad isn't the caller's, isn't `approved`, or already has a pending request |
+| POST | `/ads/{id}/feature-requests` | ✓ (owner) | multipart: `ad_package_id`, `receipt` (image, max 8 MB), `transaction_reference?`, `note?` → **201** `PaymentResource` with `status: pending`. 422 if the ad isn't the caller's, isn't `approved`, is in a donation section, or already has a pending request |
 | GET | `/my/payments` | ✓ | the caller's requests, newest first (paginated): `status` = `pending` \| `paid` \| `rejected`, `rejection_reason`, `package`, `ad {id, title, is_featured, featured_until}`, `receipt_url` |
 | GET | `/payments/{id}/receipt` | ✓ (that seller, or admin) | the receipt image itself (send the token); 404 for anyone else — receipts are never public |
 
@@ -164,7 +170,7 @@ The seller transfers the package price **inside the Sham Cash app** to the accou
 
 | Method | Path | Notes |
 |---|---|---|
-| GET/POST/PUT/DELETE | `/admin/categories[/{id}]` | category CRUD |
+| GET/POST/PUT/DELETE | `/admin/categories[/{id}]` | category CRUD; `kind` (`sale`\|`donation_request`\|`free_giveaway`) on create/update |
 | POST | `/admin/categories/{id}/attributes` | add a dynamic spec field to a category |
 | GET | `/admin/users?q=` | search/list users |
 | POST | `/admin/users/{id}/ban` \| `/unban` | – |

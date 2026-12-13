@@ -61,10 +61,12 @@ class ChatController extends Controller
         $this->markRead($request, $conversation);
 
         $other = $conversation->buyer_id === $request->user()->id ? $conversation->seller : $conversation->buyer;
+        $otherName = $conversation->nameShownTo($other, $request->user());
+        $otherHidden = $conversation->hidesSellerFrom($request->user()) && $other->id === $conversation->seller_id;
         $iBlocked = $this->blocks->hasBlocked($request->user(), $other);
         $isBlocked = $iBlocked || $this->blocks->hasBlocked($other, $request->user());
 
-        return view('site.messages.show', compact('conversation', 'other', 'iBlocked', 'isBlocked'));
+        return view('site.messages.show', compact('conversation', 'other', 'otherName', 'otherHidden', 'iBlocked', 'isBlocked'));
     }
 
     public function send(Request $request, Conversation $conversation, PushNotificationService $push)
@@ -90,7 +92,7 @@ class ChatController extends Controller
         $conversation->update(['last_message_at' => now()]);
 
         $recipient->notify(new NewMessageReceived($message));
-        $push->sendToUser($recipient, "رسالة جديدة من {$request->user()->name}", $data['body'], ['type' => 'new_message', 'conversation_id' => $conversation->id]);
+        $push->sendToUser($recipient, 'رسالة جديدة من '.$conversation->nameShownTo($request->user(), $recipient), $data['body'], ['type' => 'new_message', 'conversation_id' => $conversation->id]);
 
         return redirect()->route('site.messages.show', $conversation);
     }
@@ -113,7 +115,7 @@ class ChatController extends Controller
             'messages' => $messages->map(fn ($m) => [
                 'id' => $m->id,
                 'mine' => $m->sender_id === $me,
-                'sender_name' => $m->sender->name,
+                'sender_name' => $conversation->nameShownTo($m->sender, $request->user()),
                 'body' => $m->body,
                 'time' => $m->created_at->diffForHumans(),
             ]),

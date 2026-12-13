@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             GeoSeeder::class,
             AdPackageSeeder::class,
             CategorySeeder::class,
+            NewSectionsSeeder::class,
             AdminUserSeeder::class,
         ]);
     }

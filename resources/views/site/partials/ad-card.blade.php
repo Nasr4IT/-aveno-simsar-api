@@ -8,14 +8,16 @@
             <div class="noimg">@include('site.partials.icon', ['name' => 'image', 'size' => 36])</div>
         @endif
         @if ($ad->status === 'sold')
-            <span class="pill sold">{{ __('مُباع') }}</span>
+            <span class="pill sold">{{ $ad->isForSale() ? __('مُباع') : __('مكتمل') }}</span>
         @elseif ($ad->isFeaturedNow())
             <span class="pill">{{ __('مميّز') }}</span>
+        @elseif (! $ad->isForSale())
+            <span class="pill gift">{{ $ad->kind === \App\Models\Category::KIND_FREE_GIVEAWAY ? __('مجاني') : __('تبرع') }}</span>
         @endif
     </div>
     <div class="body">
         <div class="title">{{ $ad->title }}</div>
-        <div class="price">{{ $ad->price !== null ? number_format($ad->price, 0).' '.$ad->currency : __('السعر عند التواصل') }}</div>
+        <div class="price">@include('site.partials.price', ['ad' => $ad])</div>
         <div class="meta">
             <span>@include('site.partials.icon', ['name' => 'pin', 'size' => 13]) {{ $ad->city?->localized('name') ?? '—' }}</span>
             <span>@include('site.partials.icon', ['name' => 'clock', 'size' => 13]) {{ $ad->created_at->diffForHumans(short: true) }}</span>

@@ -56,6 +56,22 @@ class Conversation extends Model
             ->orWhere(fn ($w) => $w->where('seller_id', $user->id)->whereNotIn('buyer_id', $blocked)));
     }
 
+    // The seller of an anonymous donation request (Ad::hidesOwnerFrom) is
+    // shown as "صاحب الطلب" to the other side — the donor talks to them
+    // without learning who they are.
+    public function hidesSellerFrom(?User $viewer): bool
+    {
+        return (bool) $this->ad?->hidesOwnerFrom($viewer);
+    }
+
+    // The name $viewer sees for $participant in this conversation.
+    public function nameShownTo(User $participant, ?User $viewer): string
+    {
+        return $participant->id === $this->seller_id && $this->hidesSellerFrom($viewer)
+            ? User::anonymousName()
+            : $participant->name;
+    }
+
     // The participant who isn't $userId.
     public function otherParticipant(int $userId): ?User
     {

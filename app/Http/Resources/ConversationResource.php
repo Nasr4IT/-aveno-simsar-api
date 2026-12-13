@@ -13,7 +13,9 @@ class ConversationResource extends JsonResource
             'id' => $this->id,
             'ad' => new AdResource($this->whenLoaded('ad')),
             'buyer' => new UserResource($this->whenLoaded('buyer')),
-            'seller' => new UserResource($this->whenLoaded('seller')),
+            'seller' => $this->whenLoaded('seller', fn () => $this->resource->hidesSellerFrom($request->user() ?? auth('sanctum')->user())
+                ? UserResource::anonymous()
+                : new UserResource($this->seller)),
             'last_message_at' => $this->last_message_at,
             // GET /conversations only: the preview line and the unread dot.
             'last_message' => $this->whenLoaded('latestMessage', fn () => $this->latestMessage ? [

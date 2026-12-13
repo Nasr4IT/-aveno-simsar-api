@@ -452,6 +452,23 @@ When A blocks B:
 
 ---
 
+## Donation sections (pets, animals, donation requests, free giveaways)
+
+Four sections were added (2026-12): **حيوانات أليفة** (`pets`), **حيوانات** (`animals`), **طلبات تبرع** (`donation-requests`) and **تبرعات مجانية** (`free-giveaway`). Pets and animals are ordinary `sale` sections with their own spec fields. The other two have a special `kind`:
+
+| `kind` | Price | Paid featuring | Hide identity |
+|---|---|---|---|
+| `sale` | yes (optional) | yes | no |
+| `donation_request` | none (`null`) | no (422) | optional (`hide_identity`) |
+| `free_giveaway` | none (`null`) | no (422) | no |
+
+- `GET /categories` → each category has `kind`; render the publish form from it (no price fields for donation kinds; a **"إخفاء هويتي"** switch for `donation_request`, sent as `hide_identity: true`).
+- Every ad has `kind` and `hide_identity`. Badge instead of price: `donation_request` → "طلب تبرع", `free_giveaway` → "مجاني".
+- `GET /ads?kind=donation_request` (or `free_giveaway`, `sale`) filters the feed; donation ads also appear in the normal feed.
+- **Anonymous request** (`hide_identity: true`): everyone except the poster and admins gets `user` = `{"id": null, "name": "صاحب الطلب", "avatar_url": null, "rating_average": 0, "rating_count": 0, "is_banned": false, "is_anonymous": true, "created_at": null}` — on the ad, as `seller` in `GET /conversations`, and as `sender` of the requester's messages. `contact_phone` is always `null` (the phone is hidden automatically). The `new_message` notification to the donor has `sender_id: null` and `sender_anonymous: true`. The ad is excluded from `GET /ads?user_id=` and the profile's counts. Don't open a profile (or offer Block) when `user.id` is `null`; **Report** the ad instead.
+
+---
+
 ## Notifications
 
 Backed by Laravel's standard database-notifications table (`Notifiable` trait on `User`). Every notification's `data` payload always has at least `type` and a human-readable Arabic `message`; extra fields vary by type (see below).

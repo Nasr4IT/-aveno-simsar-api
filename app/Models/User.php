@@ -64,6 +64,12 @@ class User extends Authenticatable
         return $this->hasMany(Rating::class, 'rater_user_id');
     }
 
+    // How an anonymous donation requester is shown to everyone else.
+    public static function anonymousName(): string
+    {
+        return __('صاحب الطلب');
+    }
+
     // People this user has blocked (App\Services\UserBlockService).
     public function blockedUsers(): BelongsToMany
     {
