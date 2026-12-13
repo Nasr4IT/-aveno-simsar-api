@@ -6,7 +6,7 @@
     <li><strong>Account data:</strong> your name, phone number (used to log in), password (stored encrypted — nobody can read it), email if you add one (optional), your governorate and city if you choose them, and your profile photo if you upload one.</li>
     <li><strong>Ads:</strong> title, description, price, photos, specifications, location (governorate, city and street address if you add it), and the contact options you choose.</li>
     <li><strong>Chats:</strong> the messages you exchange with other users about ads.</li>
-    <li><strong>Ratings and reports:</strong> ratings you give or receive, and reports you send about an ad or a user.</li>
+    <li><strong>Ratings, reports and blocks:</strong> ratings you give or receive, reports you send about an ad or a user, and the list of users you have blocked (a blocked user is not told).</li>
     <li><strong>Payment receipts:</strong> when you ask to feature an ad, the screenshot of your Sham Cash transfer receipt, the transaction number and any note you send.</li>
     <li><strong>Technical data:</strong> IP address and browser or device type, for security (for example, blocking repeated login attempts), and your device's notification token if you allow notifications in the app.</li>
     <li><strong>Location:</strong> we do not track your location. Only when you use "Nearest to me" is your device's location sent with that one search to sort the results — it is not stored.</li>

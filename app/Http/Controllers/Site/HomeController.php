@@ -23,13 +23,13 @@ class HomeController extends Controller
 
         $banners = Banner::active()->orderBy('sort_order')->orderBy('created_at')->get();
 
-        $featured = Ad::approved()->featured()
+        $featured = Ad::approved()->featured()->notBlockedBy(auth()->user())
             ->with(['images', 'city'])
             ->latest()
             ->limit(8)
             ->get();
 
-        $latest = Ad::approved()
+        $latest = Ad::approved()->notBlockedBy(auth()->user())
             ->with(['images', 'city'])
             ->featuredFirst()->latest()
             ->limit(12)

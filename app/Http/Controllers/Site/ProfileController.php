@@ -21,6 +21,7 @@ class ProfileController extends Controller
         return view('site.profile', [
             'user' => $user,
             'ratings' => $user->ratingsReceived()->with('raterUser')->latest()->paginate(10),
+            'blockedUsers' => $user->blockedUsers()->orderByPivot('created_at', 'desc')->get(),
             'governorates' => Governorate::where('is_active', true)
                 ->with(['cities' => fn ($q) => $q->where('is_active', true)->orderBy('id')])
                 ->orderBy('id')

@@ -21,7 +21,7 @@ class ExploreController extends Controller
     {
         $filters = $request->validate(AdFeedQueryService::filterRules());
 
-        $ads = $this->feed->build($filters, $request->query())->paginate(20)->withQueryString();
+        $ads = $this->feed->build($filters, $request->query(), $request->user())->paginate(20)->withQueryString();
 
         $categories = Category::with('children')
             ->whereNull('parent_id')

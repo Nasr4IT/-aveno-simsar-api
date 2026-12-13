@@ -354,7 +354,7 @@ One conversation exists per `(ad, buyer)` pair — starting it twice for the sam
   "last_message": { "id": 41, "body": "Is it still available?", "sender_id": 7, "created_at": "..." },
   "unread_count": 2 }
 ```
-`last_message` is `null` for a conversation with no messages yet. `unread_count` = messages from the other participant with `read_at = null`. If either side deleted their account, the conversation is still listed and that side shows as `{"name": "مستخدم محذوف", ...}`.
+`last_message` is `null` for a conversation with no messages yet. `unread_count` = messages from the other participant with `read_at = null`. `is_blocked` = either side blocked the other: show the thread read-only (no message box). Conversations with people the caller blocked are not listed at all. If either side deleted their account, the conversation is still listed and that side shows as `{"name": "مستخدم محذوف", ...}`.
 
 ### `POST /ads/{id}/conversations`
 **Auth:** required.
@@ -391,7 +391,7 @@ Reading does **not** mark messages as read — call `POST /conversations/{id}/re
 **Does:** Sends a message, bumps the conversation's `last_message_at`, and **notifies the other participant** (see Notifications — `type: "new_message"`).
 **Input:** `{"body": "..."}` (required, max 2000 chars).
 **Output:** a `MessageResource` (`200`/`201`, same auto-201 note as above).
-**Errors:** `403` if not a participant; `422` if `body` missing/too long, or `{"message": "هذا المستخدم حذف حسابه، لا يمكن إرسال رسائل جديدة."}` if the other participant deleted their account.
+**Errors:** `403` if not a participant, or `{"message": "لا يمكنك مراسلة هذا المستخدم."}` if either side blocked the other; `422` if `body` missing/too long, or `{"message": "هذا المستخدم حذف حسابه، لا يمكن إرسال رسائل جديدة."}` if the other participant deleted their account.
 
 ---
 
@@ -405,9 +405,9 @@ Reading does **not** mark messages as read — call `POST /conversations/{id}/re
 ```json
 { "id": 4, "name": "Seller One", "avatar_url": null, "governorate": {...}, "city": {...},
   "rating_average": 4.5, "rating_count": 2, "is_banned": false, "created_at": "...",
-  "active_ads_count": 7, "sold_ads_count": 3 }
+  "active_ads_count": 7, "sold_ads_count": 3, "is_blocked": false }
 ```
-Their listings: `GET /ads?user_id={id}`. **Errors:** `404` for banned or deleted accounts.
+`is_blocked` (only when the caller is logged in and viewing someone else): the caller has blocked this user — show **Unblock** instead of **Block**. Their listings: `GET /ads?user_id={id}`. **Errors:** `404` for banned or deleted accounts.
 
 ### `GET /users/{id}/ratings/summary`
 **Auth:** none.
@@ -428,6 +428,27 @@ Their listings: `GET /ads?user_id={id}`. **Errors:** `404` for banned or deleted
 **Errors:**
 - `422` `{"message": "لا يمكنك تقييم نفسك"}` if `{id}` is your own user id.
 - `422` if `ad_id` is given but the ad isn't `approved`.
+
+---
+
+## Blocking
+
+Required by Apple (App Review guideline 1.2) for apps where users post content and chat. Put **Block** on the seller profile and in the chat screen, next to **Report**, and a **Blocked users** list (with Unblock) in settings.
+
+When A blocks B:
+- B's ads leave A's `GET /ads` (feed, search, `?user_id=`) and `GET /ads/{id}/similar` — **send the token on these public routes**, or the filter can't apply;
+- chats with B leave A's `GET /conversations`;
+- neither can start a chat (`POST /ads/{id}/conversations` → `403`), send a message (`403`) or rate the other (`POST /users/{id}/ratings` → `403`);
+- B is not notified. Unblocking restores everything.
+
+### `POST /users/{id}/block`
+**Auth:** required. **Output — `200`:** `{"data": {"user_id": 9, "is_blocked": true}}` — calling it again is harmless. **Errors:** `422` blocking yourself; `404` unknown/deleted user.
+
+### `DELETE /users/{id}/block`
+**Auth:** required. **Output — `200`:** `{"data": {"user_id": 9, "is_blocked": false}}` — calling it again is harmless.
+
+### `GET /my/blocked-users`
+**Auth:** required. **Output — `200`:** paginated (50) `UserResource` collection, newest block first, each with `"is_blocked": true`.
 
 ---
 
@@ -575,10 +596,12 @@ After approval, the ad gets `is_featured: true` and `featured_until` = approval 
 **Output — `200`:**
 ```json
 { "data": { "privacy_policy_url": "https://simsar-sy.com/privacy", "privacy_policy_url_en": "https://simsar-sy.com/privacy?lang=en",
-  "privacy_policy_updated_at": "2026-11-24", "contact_email": null, "contact_phone": null,
+  "privacy_policy_updated_at": "2026-12-14",
+  "terms_url": "https://simsar-sy.com/terms", "terms_url_en": "https://simsar-sy.com/terms?lang=en", "terms_updated_at": "2026-12-14",
+  "contact_email": null, "contact_phone": null,
   "shamcash": { "account_name": null, "account_number": null, "instructions": null } } }
 ```
-Open the privacy policy in a WebView or the browser from `privacy_policy_url` (Arabic) or `privacy_policy_url_en`; link it on the sign-up screen and in settings. The same URL is what goes into the Google Play / App Store listing.
+Open the privacy policy in a WebView or the browser from `privacy_policy_url` (Arabic) or `privacy_policy_url_en`, and the terms of use from `terms_url` / `terms_url_en`. Link both on the sign-up screen ("By creating an account you agree to the Terms of use and the Privacy policy") and in settings. The privacy URL goes into the Google Play / App Store listing; the terms URL is the app's EULA for App Review.
 
 ---
 

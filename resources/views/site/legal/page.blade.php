@@ -1,12 +1,14 @@
 @extends('site.layout')
-@section('title', __('سياسة الخصوصية'))
+{{-- A legal page (privacy policy, terms of use): $title, $updated (Y-m-d) and
+     $body (the view prefix — "-ar" / "-en" is added for the language). --}}
+@section('title', $title)
 @section('content')
     @php $contactEmail = \App\Models\Setting::get('contact_email'); $contactPhone = \App\Models\Setting::get('contact_phone'); @endphp
     <article class="card legal" style="margin:20px auto; max-width:820px">
-        <h1>{{ __('سياسة الخصوصية') }}</h1>
-        <p class="muted small" style="margin-top:0">{{ __('آخر تحديث: :date', ['date' => \Illuminate\Support\Carbon::parse(\App\Http\Controllers\Site\PageController::PRIVACY_UPDATED)->translatedFormat('j F Y')]) }}</p>
+        <h1>{{ $title }}</h1>
+        <p class="muted small" style="margin-top:0">{{ __('آخر تحديث: :date', ['date' => \Illuminate\Support\Carbon::parse($updated)->translatedFormat('j F Y')]) }}</p>
 
-        @include(app()->getLocale() === 'en' ? 'site.legal.privacy-en' : 'site.legal.privacy-ar')
+        @include($body.(app()->getLocale() === 'en' ? '-en' : '-ar'))
 
         <h2>{{ __('تواصل معنا') }}</h2>
         @if ($contactEmail || $contactPhone)

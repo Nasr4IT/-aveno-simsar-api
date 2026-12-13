@@ -67,7 +67,7 @@ Every ad returned anywhere has `is_favorited` (for the caller — send the token
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| GET | `/users/{id}` | – | name, avatar, governorate, city, rating, `created_at` (member since), `active_ads_count`, `sold_ads_count`. 404 if banned/deleted. Their ads: `GET /ads?user_id={id}` |
+| GET | `/users/{id}` | – | name, avatar, governorate, city, rating, `created_at` (member since), `active_ads_count`, `sold_ads_count`, and — when the caller is logged in and it's someone else — `is_blocked` (the caller blocked them). 404 if banned/deleted. Their ads: `GET /ads?user_id={id}` |
 | GET | `/users/{id}/ratings/summary` | – | `{average, count, stars: {"5": n, …, "1": n}}` |
 
 ## Favorites
@@ -82,10 +82,10 @@ Every ad returned anywhere has `is_favorited` (for the caller — send the token
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| GET | `/conversations` | ✓ | caller's conversations, as buyer or seller, most recent first; each has `last_message {id, body, sender_id, created_at}` (or `null`) and `unread_count` (messages from the other side not yet read) |
+| GET | `/conversations` | ✓ | caller's conversations, as buyer or seller, most recent first; each has `last_message {id, body, sender_id, created_at}` (or `null`), `unread_count` (messages from the other side not yet read) and `is_blocked` (either side blocked the other → show the thread read-only). Chats with people the caller blocked are left out |
 | POST | `/ads/{id}/conversations` | ✓ | start (or fetch existing) conversation about this ad |
 | GET | `/conversations/{id}/messages` | ✓ (participant) | default: paginated (50), oldest first. `?order=desc`: paginated, newest first (page 1 = latest). `?after_id={messageId}`: only newer messages, oldest first, **unpaginated** (max 200) — use for polling |
-| POST | `/conversations/{id}/messages` | ✓ (participant) | body: `{body}`. 422 if the other person deleted their account |
+| POST | `/conversations/{id}/messages` | ✓ (participant) | body: `{body}`. 422 if the other person deleted their account; 403 if either side blocked the other |
 | POST | `/conversations/{id}/read` | ✓ (participant) | marks the other person's messages read → `{"data": {"marked": n}}`. Reading messages does **not** mark them read by itself |
 
 MVP is polling — while a chat screen is open, call `/messages?after_id=<last id you have>` every few seconds. A push/broadcast upgrade later doesn't change these routes.
@@ -97,6 +97,18 @@ MVP is polling — while a chat screen is open, call `/messages?after_id=<last i
 | GET | `/users/{id}/ratings` | – | public, shown on a seller's profile |
 | POST | `/users/{id}/ratings` | ✓ | body: `{ad_id?, score (1-5), comment?}`; one rating per (rater, rated, ad) |
 | POST | `/users/{id}/report` | ✓ | body: `{reason: spam\|inappropriate\|scam\|other, details?}` |
+
+Rating someone you blocked, or who blocked you → 403.
+
+## Blocking (required by Apple for user-generated content)
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| POST | `/users/{id}/block` | ✓ | → `{"data": {"user_id", "is_blocked": true}}`; repeating it is fine. 422 for yourself |
+| DELETE | `/users/{id}/block` | ✓ | → `{"data": {"user_id", "is_blocked": false}}`; repeating it is fine |
+| GET | `/my/blocked-users` | ✓ | the people the caller blocked, newest first (paginated, 50) — for a "Blocked users" screen with an Unblock button |
+
+When A blocks B: B's ads disappear from A's `/ads` (feed and search) and `/ads/{id}/similar` — **send the token on these public routes**; chats with B leave A's `/conversations`; neither can start a chat (`POST /ads/{id}/conversations` → 403), send a message (403) or rate the other (403). B is not notified. Put **Block** on the seller profile and in the chat screen (next to **Report**).
 
 ## Notifications
 
@@ -146,7 +158,7 @@ The seller transfers the package price **inside the Sham Cash app** to the accou
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| GET | `/app-config` | – | `{privacy_policy_url, privacy_policy_url_en, privacy_policy_updated_at, contact_email, contact_phone, shamcash}` — show the privacy policy from `privacy_policy_url` (link it on sign-up and in settings) |
+| GET | `/app-config` | – | `{privacy_policy_url, privacy_policy_url_en, privacy_policy_updated_at, terms_url, terms_url_en, terms_updated_at, contact_email, contact_phone, shamcash}` — show the privacy policy and the terms of use from these URLs (link both on sign-up and in settings) |
 
 ## Admin (requires the `admin` role, in addition to auth)
 

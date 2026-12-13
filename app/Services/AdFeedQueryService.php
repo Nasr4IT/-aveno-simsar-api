@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Ad;
 use App\Models\CategoryAttribute;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
 // The public ad feed's filter / search / sort pipeline, shared by the
@@ -43,9 +44,11 @@ class AdFeedQueryService
     // $filters: the output of validating with filterRules(). $queryParams:
     // the raw request query array, scanned for per-category attribute
     // filters (?fuel_type=بنزين) — anything not in RESERVED_PARAMS.
-    public function build(array $filters, array $queryParams): Builder
+    // $viewer: the logged-in user, if any — sellers they blocked are left out.
+    public function build(array $filters, array $queryParams, ?User $viewer = null): Builder
     {
         $query = Ad::approved()
+            ->notBlockedBy($viewer)
             ->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where('category_id', $v))
             ->when($filters['governorate_id'] ?? null, fn ($q, $v) => $q->where('governorate_id', $v))
             ->when($filters['city_id'] ?? null, fn ($q, $v) => $q->where('city_id', $v))
@@ -67,9 +70,10 @@ class AdFeedQueryService
 
     // Same category, price within ±30% when the ad has one, closest price
     // first. Small unpaginated set for a "similar ads" rail.
-    public function similarTo(Ad $ad, int $limit = 10): Builder
+    public function similarTo(Ad $ad, int $limit = 10, ?User $viewer = null): Builder
     {
         $query = Ad::approved()
+            ->notBlockedBy($viewer)
             ->where('id', '!=', $ad->id)
             ->where('category_id', $ad->category_id)
             ->with(self::CARD_RELATIONS);

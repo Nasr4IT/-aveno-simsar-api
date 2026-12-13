@@ -31,22 +31,30 @@
         <aside>
             @auth
                 @if ($user->id !== auth()->id())
-                    <form class="card" method="POST" action="{{ route('site.users.rate', $user) }}" style="margin-bottom:16px">
-                        @csrf
-                        <h3 style="margin-top:0">{{ __('قيّم :name', ['name' => $user->name]) }}</h3>
-                        <label for="score">{{ __('التقييم') }}</label>
-                        <select id="score" name="score" required>
-                            @for ($i = 5; $i >= 1; $i--)
-                                <option value="{{ $i }}" @selected(old('score') == $i)>{{ trans_choice('{1} نجمة واحدة|[2,*] :count نجوم', $i, ['count' => $i]) }}</option>
-                            @endfor
-                        </select>
-                        <label for="comment">{{ __('تعليق (اختياري)') }}</label>
-                        <textarea id="comment" name="comment" rows="2" maxlength="1000">{{ old('comment') }}</textarea>
-                        <button class="btn btn-primary btn-block" type="submit" style="margin-top:10px">{{ __('إرسال التقييم') }}</button>
-                        <div style="margin-top:10px">
-                            @include('site.partials.report-form', ['action' => route('site.users.report', $user), 'label' => __('الإبلاغ عن هذا المستخدم')])
+                    @if ($iBlocked)
+                        <div class="card" style="margin-bottom:16px">
+                            <p style="margin-top:0">{{ __('لقد حظرت هذا المستخدم. لا تظهر لك إعلاناته ولا رسائله.') }}</p>
                         </div>
-                    </form>
+                    @elseif (! $blockedEitherWay)
+                        <form class="card" method="POST" action="{{ route('site.users.rate', $user) }}" style="margin-bottom:16px">
+                            @csrf
+                            <h3 style="margin-top:0">{{ __('قيّم :name', ['name' => $user->name]) }}</h3>
+                            <label for="score">{{ __('التقييم') }}</label>
+                            <select id="score" name="score" required>
+                                @for ($i = 5; $i >= 1; $i--)
+                                    <option value="{{ $i }}" @selected(old('score') == $i)>{{ trans_choice('{1} نجمة واحدة|[2,*] :count نجوم', $i, ['count' => $i]) }}</option>
+                                @endfor
+                            </select>
+                            <label for="comment">{{ __('تعليق (اختياري)') }}</label>
+                            <textarea id="comment" name="comment" rows="2" maxlength="1000">{{ old('comment') }}</textarea>
+                            <button class="btn btn-primary btn-block" type="submit" style="margin-top:10px">{{ __('إرسال التقييم') }}</button>
+                        </form>
+                    @endif
+                    {{-- Report and block are their own forms (never nested inside the rating form). --}}
+                    <div class="card" style="margin-bottom:16px; display:grid; gap:10px">
+                        @include('site.partials.report-form', ['action' => route('site.users.report', $user), 'label' => __('الإبلاغ عن هذا المستخدم')])
+                        @include('site.partials.block-button', ['user' => $user, 'iBlocked' => $iBlocked])
+                    </div>
                 @endif
             @else
                 <div class="card" style="margin-bottom:16px">

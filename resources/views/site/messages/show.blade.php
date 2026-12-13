@@ -26,6 +26,8 @@
 
             @if ($other->trashed())
                 <p class="muted small" style="text-align:center; margin:12px 0 0">{{ __('هذا المستخدم حذف حسابه، لا يمكن إرسال رسائل جديدة.') }}</p>
+            @elseif ($isBlocked)
+                <p class="muted small" style="text-align:center; margin:12px 0 0">{{ $iBlocked ? __('لقد حظرت هذا المستخدم، لا يمكن إرسال رسائل.') : __('لا يمكنك مراسلة هذا المستخدم.') }}</p>
             @else
                 <form class="compose" method="POST" action="{{ route('site.messages.send', $conversation) }}">
                     @csrf
@@ -34,6 +36,12 @@
                 </form>
             @endif
         </div>
+
+        @unless ($other->trashed())
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px; align-items:start">
+                @include('site.partials.block-button', ['user' => $other, 'iBlocked' => $iBlocked])
+            </div>
+        @endunless
     </div>
 
     @push('scripts')

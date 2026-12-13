@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Site\AdController;
 use App\Http\Controllers\Site\AuthController;
+use App\Http\Controllers\Site\BlockController;
 use App\Http\Controllers\Site\ChatController;
 use App\Http\Controllers\Site\ExploreController;
 use App\Http\Controllers\Site\FavoriteController;
@@ -29,6 +30,7 @@ Route::name('site.')->group(function () {
     Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
     Route::get('/lang/{locale}', LocaleController::class)->name('locale');
     Route::get('/privacy', [PageController::class, 'privacy'])->name('privacy');
+    Route::get('/terms', [PageController::class, 'terms'])->name('terms');
 
     Route::middleware('guest')->group(function () {
         Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -85,6 +87,8 @@ Route::name('site.')->group(function () {
 
         Route::post('/users/{user}/rate', [RatingController::class, 'store'])->name('users.rate');
         Route::post('/users/{user}/report', [ReportController::class, 'user'])->name('users.report');
+        Route::post('/users/{user}/block', [BlockController::class, 'store'])->name('users.block');
+        Route::post('/users/{user}/unblock', [BlockController::class, 'destroy'])->name('users.unblock');
         Route::post('/ads/{ad}/report', [ReportController::class, 'ad'])->name('ads.report');
     });
 });

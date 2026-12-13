@@ -23,6 +23,9 @@ class ConversationResource extends JsonResource
                 'created_at' => $this->latestMessage->created_at,
             ] : null),
             'unread_count' => $this->whenHas('unread_count', fn () => (int) $this->unread_count),
+            // GET /conversations only: true when either side blocked the
+            // other — no new messages can be sent in this thread.
+            'is_blocked' => $this->whenHas('is_blocked', fn () => (bool) $this->is_blocked),
         ];
     }
 }

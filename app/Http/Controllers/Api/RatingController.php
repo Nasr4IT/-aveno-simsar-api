@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Notifications\NewRatingReceived;
 use App\Services\PushNotificationService;
 use App\Services\RatingService;
+use App\Services\UserBlockService;
 use Illuminate\Http\Request;
 
 // See docs/API_CONTRACT.md § Ratings.
@@ -24,6 +25,7 @@ class RatingController extends Controller
     public function store(Request $request, User $user, RatingService $ratingService, PushNotificationService $push)
     {
         abort_if($user->id === $request->user()->id, 422, 'لا يمكنك تقييم نفسك');
+        abort_if(app(UserBlockService::class)->isBlockedBetween($request->user(), $user), 403, __('لا يمكنك تقييم هذا المستخدم.'));
 
         $data = $request->validate([
             // No proof of an actual transaction/conversation is required —

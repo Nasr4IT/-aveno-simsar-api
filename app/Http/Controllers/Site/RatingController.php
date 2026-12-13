@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\NewRatingReceived;
 use App\Services\PushNotificationService;
 use App\Services\RatingService;
+use App\Services\UserBlockService;
 use Illuminate\Http\Request;
 
 // Mirrors Api\RatingController@store: one rating per (rater, rated, ad).
@@ -17,6 +18,10 @@ class RatingController extends Controller
     {
         if ($user->id === $request->user()->id) {
             return back()->withErrors(['score' => __('لا يمكنك تقييم نفسك.')]);
+        }
+
+        if (app(UserBlockService::class)->isBlockedBetween($request->user(), $user)) {
+            return back()->withErrors(['score' => __('لا يمكنك تقييم هذا المستخدم.')]);
         }
 
         $data = $request->validate([

@@ -35,6 +35,9 @@ class UserResource extends JsonResource
             // Only on GET /users/{id} (public profile).
             'active_ads_count' => $this->whenHas('active_ads_count', fn () => (int) $this->active_ads_count),
             'sold_ads_count' => $this->whenHas('sold_ads_count', fn () => (int) $this->sold_ads_count),
+            // GET /users/{id} (logged in) and GET /my/blocked-users: whether
+            // the viewer has blocked this user — drives Block / Unblock.
+            'is_blocked' => $this->whenHas('is_blocked', fn () => (bool) $this->is_blocked),
             'created_at' => $this->created_at,
         ];
     }

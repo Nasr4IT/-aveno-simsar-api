@@ -45,6 +45,17 @@ class Conversation extends Model
         return $this->hasOne(Message::class)->latestOfMany('id');
     }
 
+    // $user's conversations (as buyer or seller), minus the ones with
+    // people $user has blocked — blocking clears them out of the chat list.
+    public function scopeVisibleTo($query, User $user)
+    {
+        $blocked = fn ($q) => $q->select('blocked_id')->from('user_blocks')->where('blocker_id', $user->id);
+
+        return $query->where(fn ($q) => $q
+            ->where(fn ($w) => $w->where('buyer_id', $user->id)->whereNotIn('seller_id', $blocked))
+            ->orWhere(fn ($w) => $w->where('seller_id', $user->id)->whereNotIn('buyer_id', $blocked)));
+    }
+
     // The participant who isn't $userId.
     public function otherParticipant(int $userId): ?User
     {

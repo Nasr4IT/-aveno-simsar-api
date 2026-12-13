@@ -42,7 +42,9 @@ class AdController extends Controller
     {
         $filters = $request->validate(AdFeedQueryService::filterRules());
 
-        $ads = $this->feed->build($filters, $request->query())->paginate(20)->withQueryString();
+        // Public route: read the bearer token directly so a logged-in user's
+        // blocked sellers are left out.
+        $ads = $this->feed->build($filters, $request->query(), $request->user() ?? auth('sanctum')->user())->paginate(20)->withQueryString();
 
         return AdResource::collection($ads);
     }
@@ -72,11 +74,11 @@ class AdController extends Controller
     // ad has one, closest price first. Small unpaginated set (like
     // /categories, /ad-packages, /banners) for a "similar ads" rail on the
     // detail page.
-    public function similar(Ad $ad)
+    public function similar(Request $request, Ad $ad)
     {
         abort_unless(in_array($ad->status, ['approved', 'sold'], true), 404);
 
-        return AdResource::collection($this->feed->similarTo($ad)->get());
+        return AdResource::collection($this->feed->similarTo($ad, 10, $request->user() ?? auth('sanctum')->user())->get());
     }
 
     // POST /api/ads/{ad}/mark-sold — owner only. Removes it from the public

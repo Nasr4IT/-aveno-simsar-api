@@ -74,6 +74,21 @@
             @include('site.partials.pagination', ['paginator' => $ratings])
         </div>
 
+        <div class="card" style="margin-bottom:16px">
+            <h2>{{ __('المستخدمون المحظورون') }}</h2>
+            @forelse ($blockedUsers as $blocked)
+                <div class="row" style="justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border)">
+                    <a class="row" href="{{ route('site.users.show', $blocked) }}" style="gap:10px; align-items:center">
+                        @include('site.partials.avatar', ['user' => $blocked, 'size' => 36])
+                        <strong>{{ $blocked->name }}</strong>
+                    </a>
+                    @include('site.partials.block-button', ['user' => $blocked, 'iBlocked' => true])
+                </div>
+            @empty
+                <p class="muted">{{ __('لم تحظر أي مستخدم.') }}</p>
+            @endforelse
+        </div>
+
         <div class="card" style="border-color:var(--danger-border)">
             <details @if ($errors->deleteAccount->any()) open @endif>
                 <summary style="cursor:pointer; font-weight:700; color:var(--danger)">{{ __('حذف الحساب') }}</summary>

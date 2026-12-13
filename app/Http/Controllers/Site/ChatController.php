@@ -7,6 +7,7 @@ use App\Models\Ad;
 use App\Models\Conversation;
 use App\Notifications\NewMessageReceived;
 use App\Services\PushNotificationService;
+use App\Services\UserBlockService;
 use Illuminate\Http\Request;
 
 // Mirrors Api\ChatController: a conversation is (ad, buyer, seller), both
@@ -14,12 +15,13 @@ use Illuminate\Http\Request;
 // websockets) — the thread page fetches poll() every few seconds.
 class ChatController extends Controller
 {
+    public function __construct(private UserBlockService $blocks) {}
+
     public function index(Request $request)
     {
         $me = $request->user()->id;
 
-        $conversations = Conversation::where('buyer_id', $me)
-            ->orWhere('seller_id', $me)
+        $conversations = Conversation::visibleTo($request->user())
             ->with(['ad.images', 'buyer', 'seller'])
             ->withCount(['messages as unread_count' => fn ($q) => $q->where('sender_id', '!=', $me)->whereNull('read_at')])
             ->latest('last_message_at')
@@ -34,6 +36,10 @@ class ChatController extends Controller
 
         if ($ad->user_id === $request->user()->id) {
             return back()->withErrors(['message' => __('لا يمكنك مراسلة نفسك.')]);
+        }
+
+        if ($this->blocks->isBlockedBetween($request->user(), $ad->user_id)) {
+            return back()->withErrors(['message' => __('لا يمكنك مراسلة هذا المستخدم.')]);
         }
 
         $key = ['ad_id' => $ad->id, 'buyer_id' => $request->user()->id, 'seller_id' => $ad->user_id];
@@ -55,8 +61,10 @@ class ChatController extends Controller
         $this->markRead($request, $conversation);
 
         $other = $conversation->buyer_id === $request->user()->id ? $conversation->seller : $conversation->buyer;
+        $iBlocked = $this->blocks->hasBlocked($request->user(), $other);
+        $isBlocked = $iBlocked || $this->blocks->hasBlocked($other, $request->user());
 
-        return view('site.messages.show', compact('conversation', 'other'));
+        return view('site.messages.show', compact('conversation', 'other', 'iBlocked', 'isBlocked'));
     }
 
     public function send(Request $request, Conversation $conversation, PushNotificationService $push)
@@ -68,6 +76,10 @@ class ChatController extends Controller
         $recipient = $conversation->otherParticipant($request->user()->id);
         if ($recipient->trashed()) {
             return back()->withErrors(['body' => __('هذا المستخدم حذف حسابه، لا يمكن إرسال رسائل جديدة.')]);
+        }
+
+        if ($this->blocks->isBlockedBetween($request->user(), $recipient)) {
+            return back()->withErrors(['body' => __('لا يمكنك مراسلة هذا المستخدم.')]);
         }
 
         $message = $conversation->messages()->create([

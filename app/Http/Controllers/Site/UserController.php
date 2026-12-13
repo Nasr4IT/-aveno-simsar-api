@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Site;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\RatingService;
+use App\Services\UserBlockService;
 
 // A seller's public profile: what a buyer sees about the person behind an
 // ad — name, rating (with the per-star breakdown), their live listings, and
@@ -21,6 +22,8 @@ class UserController extends Controller
             'soldCount' => $user->ads()->where('status', 'sold')->count(),
             'ads' => $user->ads()->approved()->with(['images', 'city'])->latest()->paginate(12, ['*'], 'ads'),
             'ratings' => $user->ratingsReceived()->with('raterUser')->latest()->paginate(10, ['*'], 'ratings'),
+            'iBlocked' => app(UserBlockService::class)->hasBlocked(auth()->user(), $user),
+            'blockedEitherWay' => auth()->check() && app(UserBlockService::class)->isBlockedBetween(auth()->user(), $user),
         ]);
     }
 }

@@ -157,6 +157,17 @@ class Ad extends Model
         return $query->where('status', 'approved');
     }
 
+    // Hides ads from sellers $viewer has blocked (feed, search, home, similar).
+    // A guest or null viewer sees everything. Subquery, so no extra round trip.
+    public function scopeNotBlockedBy($query, ?User $viewer)
+    {
+        if (! $viewer) {
+            return $query;
+        }
+
+        return $query->whereNotIn('user_id', fn ($q) => $q->select('blocked_id')->from('user_blocks')->where('blocker_id', $viewer->id));
+    }
+
     // "Featured" always means featured *right now*: a paid package ends at
     // featured_until, and from then on the ad is an ordinary listing again
     // everywhere (feed order, home rail, the ⭐ badge) — no cron job needed.

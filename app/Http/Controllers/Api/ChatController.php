@@ -9,6 +9,7 @@ use App\Models\Ad;
 use App\Models\Conversation;
 use App\Notifications\NewMessageReceived;
 use App\Services\PushNotificationService;
+use App\Services\UserBlockService;
 use Illuminate\Http\Request;
 
 /**
@@ -18,16 +19,24 @@ use Illuminate\Http\Request;
  */
 class ChatController extends Controller
 {
+    public function __construct(private UserBlockService $blocks) {}
+
     // GET /api/conversations — the current user's conversations (as buyer or seller).
     public function index(Request $request)
     {
         $me = $request->user()->id;
 
-        $conversations = Conversation::where(fn ($q) => $q->where('buyer_id', $me)->orWhere('seller_id', $me))
+        // Chats with people I blocked are left out (UserBlockService).
+        $conversations = Conversation::visibleTo($request->user())
             ->with(['ad.images', 'buyer', 'seller', 'latestMessage'])
             ->withCount(['messages as unread_count' => fn ($q) => $q->where('sender_id', '!=', $me)->whereNull('read_at')])
             ->latest('last_message_at')
             ->paginate(20);
+
+        // is_blocked: the other person blocked me (or I them) — the app
+        // shows the thread read-only instead of a message box.
+        $blockedIds = $this->blocks->blockedEitherWayIds($request->user());
+        $conversations->getCollection()->each(fn ($c) => $c->setAttribute('is_blocked', in_array($c->buyer_id === $me ? $c->seller_id : $c->buyer_id, $blockedIds)));
 
         return ConversationResource::collection($conversations);
     }
@@ -41,6 +50,7 @@ class ChatController extends Controller
         abort_unless($ad->status === 'approved', 404);
 
         abort_if($ad->user_id === $request->user()->id, 422, 'لا يمكنك مراسلة نفسك');
+        abort_if($this->blocks->isBlockedBetween($request->user(), $ad->user_id), 403, __('لا يمكنك مراسلة هذا المستخدم.'));
 
         $key = ['ad_id' => $ad->id, 'buyer_id' => $request->user()->id, 'seller_id' => $ad->user_id];
 
@@ -105,6 +115,7 @@ class ChatController extends Controller
 
         $recipient = $conversation->otherParticipant($request->user()->id);
         abort_if($recipient->trashed(), 422, __('هذا المستخدم حذف حسابه، لا يمكن إرسال رسائل جديدة.'));
+        abort_if($this->blocks->isBlockedBetween($request->user(), $recipient), 403, __('لا يمكنك مراسلة هذا المستخدم.'));
 
         $message = $conversation->messages()->create([
             'sender_id' => $request->user()->id,

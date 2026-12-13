@@ -10,6 +10,7 @@ use App\Models\Governorate;
 use App\Services\AdAttributeService;
 use App\Services\AdFeedQueryService;
 use App\Services\ImageService;
+use App\Services\UserBlockService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -39,9 +40,13 @@ class AdController extends Controller
 
         $isFavorited = auth()->check() && $ad->favoritedBy()->where('user_id', auth()->id())->exists();
 
-        $similar = $this->feed->similarTo($ad)->get();
+        $similar = $this->feed->similarTo($ad, 10, auth()->user())->get();
 
-        return view('site.ads.show', compact('ad', 'isFavorited', 'similar'));
+        // The viewer blocked this seller: the page still opens (it's a
+        // direct link), but without the message / call buttons.
+        $sellerBlocked = auth()->check() && app(UserBlockService::class)->isBlockedBetween(auth()->user(), $ad->user_id);
+
+        return view('site.ads.show', compact('ad', 'isFavorited', 'similar', 'sellerBlocked'));
     }
 
     // GET /sell — the "sell your item" page. Picking a category reloads the

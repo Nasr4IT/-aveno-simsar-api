@@ -39,7 +39,10 @@
 
             @include('site.partials.location-select', ['governorates' => $governorates])
 
-            <p class="muted small" style="margin:14px 0 0">{!! __('بإنشاء حساب فإنك توافق على :link.', ['link' => '<a href="'.route('site.privacy').'" target="_blank" rel="noopener">'.e(__('سياسة الخصوصية')).'</a>']) !!}</p>
+            <p class="muted small" style="margin:14px 0 0">{!! __('بإنشاء حساب فإنك توافق على :terms و:privacy.', [
+                'terms' => '<a href="'.route('site.terms').'" target="_blank" rel="noopener">'.e(__('شروط الاستخدام')).'</a>',
+                'privacy' => '<a href="'.route('site.privacy').'" target="_blank" rel="noopener">'.e(__('سياسة الخصوصية')).'</a>',
+            ]) !!}</p>
             <button class="btn btn-primary btn-block" type="submit" style="margin-top:12px">{{ __('إنشاء الحساب') }}</button>
         </form>
 

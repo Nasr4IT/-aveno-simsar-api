@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Services\RatingService;
+use App\Services\UserBlockService;
 
 // Public seller profiles. See docs/API_CONTRACT.md § Users.
 class UserController extends Controller
@@ -20,6 +21,11 @@ class UserController extends Controller
             'ads as active_ads_count' => fn ($q) => $q->where('status', 'approved'),
             'ads as sold_ads_count' => fn ($q) => $q->where('status', 'sold'),
         ]);
+
+        $viewer = request()->user() ?? auth('sanctum')->user();
+        if ($viewer && $viewer->id !== $user->id) {
+            $user->setAttribute('is_blocked', app(UserBlockService::class)->hasBlocked($viewer, $user));
+        }
 
         return new UserResource($user);
     }

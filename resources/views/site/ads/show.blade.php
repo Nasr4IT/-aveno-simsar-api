@@ -92,7 +92,9 @@
                         @if ($ad->user_id === auth()->id())
                             <a class="btn btn-outline" href="{{ route('site.my.ads') }}">{{ __('هذا إعلانك — إدارة إعلاناتي') }}</a>
                         @else
-                            @if ($ad->status === 'approved')
+                            @if ($sellerBlocked)
+                                <p class="muted small" style="margin:0">{{ __('لا يمكنك التواصل مع هذا البائع (يوجد حظر بينكما).') }}</p>
+                            @elseif ($ad->status === 'approved')
                                 @if ($ad->allow_chat)
                                     <form method="POST" action="{{ route('site.ads.message', $ad) }}">
                                         @csrf

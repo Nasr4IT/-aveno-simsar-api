@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\Admin\AdminUserController;
 use App\Http\Controllers\Api\AppConfigController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\BannerController;
+use App\Http\Controllers\Api\BlockController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\DeviceTokenController;
@@ -91,6 +92,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/users/{user}/ratings', [RatingController::class, 'store']);
     Route::post('/users/{user}/report', [ReportController::class, 'reportUser']);
+
+    // Blocking (required by Apple for user-generated content).
+    Route::get('/my/blocked-users', [BlockController::class, 'index']);
+    Route::post('/users/{user}/block', [BlockController::class, 'store']);
+    Route::delete('/users/{user}/block', [BlockController::class, 'destroy']);
 
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
