@@ -162,7 +162,12 @@
 
         /* ================= banners ================= */
         .banners { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
-        .banners a, .banners div { flex: 0 0 85%; max-width: 560px; scroll-snap-align: start; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+        .banners > a, .banners > div { flex: 0 0 85%; max-width: 560px; scroll-snap-align: start; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+        /* Wider screens: two banners per row; a lone banner is centred instead of leaving half the row empty. */
+        @media (min-width: 768px) {
+            .banners > a, .banners > div { flex-basis: calc(50% - 6px); max-width: none; }
+            .banners > :only-child { flex-basis: 100%; max-width: 820px; margin-inline: auto; }
+        }
         .banners img { width: 100%; aspect-ratio: 21/9; object-fit: cover; transition: transform .6s var(--ease); }
         .banners a:hover img { transform: scale(1.04); }
 

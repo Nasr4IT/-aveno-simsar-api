@@ -36,6 +36,31 @@ class BannerTest extends TestCase
         $this->assertSame($current->id, $response->json('data.0.id'));
     }
 
+    // The website home page shows the same carousel as the app: only banners
+    // inside their window and not paused, linked when they have a link.
+    public function test_the_website_home_page_shows_only_active_banners(): void
+    {
+        Banner::create(['image_path' => 'banners/live.jpg', 'title' => 'Live promo', 'link_url' => 'https://example.com/shop', 'starts_at' => now()->subDay(), 'ends_at' => now()->addDays(10)]);
+        Banner::create(['image_path' => 'banners/nolink.jpg', 'title' => 'Plain promo', 'starts_at' => now()->subDay(), 'ends_at' => now()->addDays(10)]);
+        Banner::create(['image_path' => 'banners/expired.jpg', 'starts_at' => now()->subDays(20), 'ends_at' => now()->subMinute()]);
+        Banner::create(['image_path' => 'banners/future.jpg', 'starts_at' => now()->addHour(), 'ends_at' => now()->addDays(10)]);
+        Banner::create(['image_path' => 'banners/paused.jpg', 'starts_at' => now()->subDay(), 'ends_at' => now()->addDays(10), 'is_active' => false]);
+
+        $this->get('/')->assertOk()
+            ->assertSee('class="banners"', false)
+            ->assertSee('storage/banners/live.jpg', false)
+            ->assertSee('href="https://example.com/shop"', false)
+            ->assertSee('storage/banners/nolink.jpg', false)
+            ->assertDontSee('banners/expired.jpg', false)
+            ->assertDontSee('banners/future.jpg', false)
+            ->assertDontSee('banners/paused.jpg', false);
+    }
+
+    public function test_the_website_home_page_has_no_banner_strip_when_there_are_none(): void
+    {
+        $this->get('/')->assertOk()->assertDontSee('class="banners"', false);
+    }
+
     public function test_banners_are_ordered_by_sort_order(): void
     {
         $second = Banner::create([

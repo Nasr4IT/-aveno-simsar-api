@@ -7,6 +7,7 @@
             @csrf
             <label>{{ __('الصورة') }}</label>
             <input type="file" name="image" accept="image/*" required>
+            <p class="muted" style="font-size:12.5px; margin:4px 0 0">{{ __('المقاس المناسب: 1260×540 بكسل (عرض أكبر من الارتفاع بنسبة 21:9). الصور بمقاس آخر تُقصّ من الأطراف، لذا اجعل الكتابة المهمة في الوسط.') }}</p>
             <label>{{ __('العنوان (اختياري)') }}</label>
             <input type="text" name="title">
             <label>{{ __('الرابط عند الضغط (اختياري — https:// أو tel:)') }}</label>
