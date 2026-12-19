@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\LogOutBannedUsers;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,6 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->api(prepend: [
             EnsureFrontendRequestsAreStateful::class,
+        ], append: [
+            LogOutBannedUsers::class,
         ]);
 
         // 120 requests/minute per user (or IP) on every /api route — the
@@ -34,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // the JSON API's language is untouched.
         $middleware->web(append: [
             SetLocale::class,
+            LogOutBannedUsers::class, // after SetLocale: its message is translated
         ]);
 
         // Three surfaces, three guest behaviours: the JSON API gets a plain

@@ -43,7 +43,7 @@ One account type, two roles: every person is a `User` row. Nothing structurally 
 - **Banned account** → `403` with `"تم إيقاف هذا الحساب"`. The Flutter app should show this message as a popup/dialog, not treat it like a generic error — that's the signal to tell the user their account was suspended and they need to contact support/wait for an admin to lift it.
 - Otherwise → same `{user, token}` shape as register.
 
-Once banned, a user is locked out **immediately**, not just on their next login — if they already had a token from before the ban, the admin's ban action revokes every one of that user's tokens at the moment of banning, so any screen they have open will start getting `401`s right away. Their ads are hidden from everyone else for as long as the ban lasts.
+Once banned, a user is locked out **immediately**, not just on their next login — if they already had a token from before the ban, the admin's ban action revokes every one of that user's tokens at the moment of banning, so any screen they have open will start getting `401`s right away. A login on the website ends on their next click too. Their ads are hidden from everyone else for as long as the ban lasts.
 
 ---
 
