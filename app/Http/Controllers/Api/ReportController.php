@@ -22,7 +22,7 @@ class ReportController extends Controller
     // POST /api/ads/{ad}/report
     public function reportAd(Request $request, Ad $ad)
     {
-        abort_unless(in_array($ad->status, ['approved', 'sold'], true), 404);
+        abort_unless($ad->isPublic(), 404);
         abort_if($ad->user_id === $request->user()->id, 422, 'لا يمكنك الإبلاغ عن إعلانك الخاص');
 
         $data = $request->validate(self::RULES);

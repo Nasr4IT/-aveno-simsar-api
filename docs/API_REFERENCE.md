@@ -233,7 +233,7 @@ This is the core of the app. `status` is one of `pending|approved|rejected|expir
 ```
 **`contact_phone`** (detail only) is the seller's phone when the ad has `allow_calls: true` **and** `hide_phone: false` **and** the caller is logged in (send the token); otherwise `null`. It's the only place another user's phone ever appears (`user.phone` is never shown to others). Use it for the "Call" button; hide the "Message" button when `allow_chat` is `false`.
 **Owner access:** the ad's owner (send the bearer token — this route is public, so the token is optional for everyone else) can open their own ad in **any** status — `pending`, `rejected`, `expired` — to review the description and specs and then edit with `PUT /ads/{id}`. The owner's own visits don't increment `views_count`. The owner also gets `rejection_reason` (the admin's reason when `status` is `rejected`, otherwise `null`).
-**Errors:** `404` — either the ad doesn't exist, **or** it isn't `approved`/`sold` and the caller isn't its owner (or an admin). Guests and other users can never see a pending or rejected ad, even by direct ID.
+**Errors:** `404` — either the ad doesn't exist, **or** it isn't `approved`/`sold`, **or** its seller is banned, and the caller isn't its owner (or an admin). Guests and other users can never see a pending or rejected ad, even by direct ID.
 
 ---
 
@@ -476,7 +476,7 @@ Backed by Laravel's standard database-notifications table (`Notifiable` trait on
 | `type` | Fired when | Extra `data` fields |
 |---|---|---|
 | `ad_approved` | Admin approves your ad | `ad_id`, `title` |
-| `ad_rejected` | Admin rejects your ad | `ad_id`, `title`, `reason` |
+| `ad_rejected` | Admin rejects your ad, or removes it after it was live | `ad_id`, `title`, `reason`, `removed` (`true` = it was live and the admin took it down) |
 | `new_message` | Someone messages you in a conversation | `conversation_id`, `sender_id`, `sender_name`, `body` |
 | `new_rating` | Someone rates you | `rating_id`, `rater_id`, `rater_name`, `score` |
 
@@ -654,7 +654,7 @@ Open the privacy policy in a WebView or the browser from `privacy_policy_url` (A
 **Output — `200`:** paginated `UserResource` collection (30/page).
 
 #### `POST /admin/users/{id}/ban`
-**Does:** Sets `is_banned = true` **and immediately revokes every one of the user's existing Sanctum tokens**, so a banned user is logged out everywhere right away, not just blocked from their *next* login. Admins can't ban other admins (including themselves) — there's no way to un-admin someone through this endpoint.
+**Does:** Sets `is_banned = true` **and immediately revokes every one of the user's existing Sanctum tokens**, so a banned user is logged out everywhere right away, not just blocked from their *next* login. Their ads disappear from every list and page for everyone else (admins still see them); unbanning brings them back unchanged. Admins can't ban other admins (including themselves) — there's no way to un-admin someone through this endpoint.
 **Output — `200`:** the updated `UserResource` (`is_banned: true`).
 **Errors:** `422` if `{id}` has the `admin` role.
 

@@ -19,7 +19,7 @@ class ReportController extends Controller
 
     public function ad(Request $request, Ad $ad)
     {
-        abort_unless(in_array($ad->status, ['approved', 'sold'], true), 404);
+        abort_unless($ad->isPublic(), 404);
 
         if ($ad->user_id === $request->user()->id) {
             return back()->withErrors(['reason' => __('لا يمكنك الإبلاغ عن إعلانك الخاص.')]);

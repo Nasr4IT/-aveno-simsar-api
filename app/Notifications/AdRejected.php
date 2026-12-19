@@ -12,7 +12,15 @@ class AdRejected extends Notification implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
-    public function __construct(private readonly Ad $ad) {}
+    // true: an admin took down an ad that was already live (AdRemovalService).
+    // Same type, so the app needs no change — only the wording differs. A
+    // default here (not a promoted property) keeps older queued jobs valid.
+    private bool $removed = false;
+
+    public function __construct(private readonly Ad $ad, bool $removed = false)
+    {
+        $this->removed = $removed;
+    }
 
     public function via(object $notifiable): array
     {
@@ -26,7 +34,8 @@ class AdRejected extends Notification implements ShouldQueue
             'ad_id' => $this->ad->id,
             'title' => $this->ad->title,
             'reason' => $this->ad->rejection_reason,
-            'message' => "تم رفض إعلانك \"{$this->ad->title}\": {$this->ad->rejection_reason}",
+            'removed' => $this->removed,
+            'message' => ($this->removed ? 'أزالت الإدارة إعلانك' : 'تم رفض إعلانك')." \"{$this->ad->title}\": {$this->ad->rejection_reason}",
         ];
     }
 }

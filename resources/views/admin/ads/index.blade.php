@@ -22,9 +22,9 @@
                             @if ($ad->images->first())
                                 <img class="thumb" src="{{ $ad->images->first()->url }}" alt="">
                             @endif
-                            {{ $ad->title }}
+                            <a href="{{ route('site.ads.show', $ad) }}" target="_blank">{{ $ad->title }}</a>
                         </td>
-                        <td>{{ $ad->user->name }}<br><span class="muted">{{ $ad->user->phone }}</span></td>
+                        <td>{{ $ad->user->name }}<br><span class="muted">{{ $ad->user->phone }}</span>@if ($ad->user->is_banned)<br><span class="badge badge-rejected">{{ __('محظور') }}</span>@endif</td>
                         <td>{{ $ad->category?->localized('name') ?? '—' }}</td>
                         <td>{{ $ad->price !== null ? number_format($ad->price, 0).' '.$ad->currency : '—' }}</td>
                         <td><span class="badge badge-{{ $ad->status }}">{{ $statusLabels[$ad->status] ?? $ad->status }}</span></td>
@@ -46,6 +46,8 @@
                                         </form>
                                     </div>
                                 </details>
+                            @elseif ($ad->canBeRemoved())
+                                @include('admin.partials.remove-ad', ['ad' => $ad])
                             @else
                                 <span class="muted">—</span>
                             @endif

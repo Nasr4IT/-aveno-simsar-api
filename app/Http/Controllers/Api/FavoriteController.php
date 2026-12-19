@@ -17,7 +17,8 @@ class FavoriteController extends Controller
         // Only ads the user can still open: one that went back to pending or
         // was rejected after being favorited 404s on GET /ads/{id}.
         $ads = Ad::whereHas('favoritedBy', fn ($q) => $q->where('user_id', $request->user()->id))
-            ->whereIn('status', ['approved', 'sold'])
+            ->whereIn('status', Ad::PUBLIC_STATUSES)
+            ->notFromBannedSellers()
             ->with(AdFeedQueryService::CARD_RELATIONS)
             ->latest()
             ->paginate(20);
@@ -30,7 +31,7 @@ class FavoriteController extends Controller
     {
         // Matches AdController@show: an ad that isn't approved yet is
         // invisible to everyone but its owner, so it can't be favorited either.
-        abort_unless($ad->status === 'approved', 404);
+        abort_unless($ad->isLive(), 404);
 
         $request->user()->favorites()->firstOrCreate(['ad_id' => $ad->id]);
 

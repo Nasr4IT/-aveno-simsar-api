@@ -12,7 +12,8 @@ class FavoriteController extends Controller
     public function index(Request $request)
     {
         $ads = Ad::whereHas('favoritedBy', fn ($q) => $q->where('user_id', $request->user()->id))
-            ->whereIn('status', ['approved', 'sold'])
+            ->whereIn('status', Ad::PUBLIC_STATUSES)
+            ->notFromBannedSellers()
             ->with(['images', 'city'])
             ->latest()
             ->paginate(20);
@@ -24,7 +25,7 @@ class FavoriteController extends Controller
     {
         // An ad that isn't approved yet is invisible to everyone but its
         // owner, so it can't be favorited either (same as the API).
-        abort_unless($ad->status === 'approved', 404);
+        abort_unless($ad->isLive(), 404);
 
         $request->user()->favorites()->firstOrCreate(['ad_id' => $ad->id]);
 

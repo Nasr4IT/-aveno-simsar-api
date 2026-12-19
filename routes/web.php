@@ -38,6 +38,7 @@ Route::prefix('admin-panel')->name('admin.')->group(function () {
         Route::get('/ads', [AdModerationController::class, 'index'])->name('ads.index');
         Route::post('/ads/{ad}/approve', [AdModerationController::class, 'approve'])->name('ads.approve');
         Route::post('/ads/{ad}/reject', [AdModerationController::class, 'reject'])->name('ads.reject');
+        Route::post('/ads/{ad}/remove', [AdModerationController::class, 'remove'])->name('ads.remove');
 
         Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
         Route::post('/users/{user}/ban', [UserManagementController::class, 'ban'])->name('users.ban');

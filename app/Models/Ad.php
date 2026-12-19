@@ -31,6 +31,8 @@ class Ad extends Model
 
     public const CONTACT_OPTIONS = ['allow_chat', 'allow_calls', 'hide_phone', 'hide_identity'];
 
+    public const PUBLIC_STATUSES = ['approved', 'sold'];
+
     // Same defaults as the migration, so a freshly created model reports
     // them correctly before it is ever re-read from the database.
     protected $attributes = [
@@ -107,11 +109,30 @@ class Ad extends Model
     // pending or rejected ad before it's approved.
     public function isVisibleTo(?User $viewer): bool
     {
-        if (in_array($this->status, ['approved', 'sold'], true)) {
+        if ($this->isPublic()) {
             return true;
         }
 
         return $viewer && ($viewer->id === $this->user_id || $viewer->getRoleNames()->contains('admin'));
+    }
+
+    // Live: listed in the feed, can be favorited and messaged about.
+    public function isLive(): bool
+    {
+        return $this->status === 'approved' && ! $this->user?->is_banned;
+    }
+
+    // Public: anyone can open its page — live, or sold. Ads of a banned
+    // seller are hidden from everyone else until the ban is lifted.
+    public function isPublic(): bool
+    {
+        return in_array($this->status, self::PUBLIC_STATUSES, true) && ! $this->user?->is_banned;
+    }
+
+    // Whether an admin can take it down (AdRemovalService).
+    public function canBeRemoved(): bool
+    {
+        return in_array($this->status, self::PUBLIC_STATUSES, true);
     }
 
     public function isOwnedBy(?User $viewer): bool
@@ -204,9 +225,17 @@ class Ad extends Model
         return $this->hasMany(Payment::class);
     }
 
+    // Live ads, as the public sees them (the query version of isLive()).
     public function scopeApproved($query)
     {
-        return $query->where('status', 'approved');
+        return $query->where('status', 'approved')->notFromBannedSellers();
+    }
+
+    // The ban is checked when reading, never written to the ads, so lifting
+    // it brings every ad back exactly as it was.
+    public function scopeNotFromBannedSellers($query)
+    {
+        return $query->whereNotIn('user_id', fn ($q) => $q->select('id')->from('users')->where('is_banned', true));
     }
 
     // Hides ads from sellers $viewer has blocked (feed, search, home, similar).

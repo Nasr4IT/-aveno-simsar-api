@@ -452,5 +452,11 @@
     "طلبات تبرع": "Donation requests",
     "تبرعات مجانية": "Free giveaways",
     "بيع وشراء": "Buy and sell",
-    "المقاس المناسب: 1260×540 بكسل (عرض أكبر من الارتفاع بنسبة 21:9). الصور بمقاس آخر تُقصّ من الأطراف، لذا اجعل الكتابة المهمة في الوسط.": "Best size: 1260×540 px (21:9, wider than tall). Images of another shape are cropped at the edges, so keep important text in the middle."
+    "المقاس المناسب: 1260×540 بكسل (عرض أكبر من الارتفاع بنسبة 21:9). الصور بمقاس آخر تُقصّ من الأطراف، لذا اجعل الكتابة المهمة في الوسط.": "Best size: 1260×540 px (21:9, wider than tall). Images of another shape are cropped at the edges, so keep important text in the middle.",
+    "إزالة الإعلان": "Remove ad",
+    "سبب الإزالة (يصل للبائع)": "Reason for removal (sent to the seller)",
+    "تأكيد الإزالة": "Confirm removal",
+    "تمت إزالة \":title\" وإبلاغ البائع بالسبب.": "\":title\" removed, and the seller was told why.",
+    "يمكن إزالة الإعلانات المنشورة أو المباعة فقط.": "Only live or sold ads can be removed.",
+    "أزالت الإدارة إعلانك \":title\": :reason": "The Simsar team removed your ad \":title\": :reason"
 }

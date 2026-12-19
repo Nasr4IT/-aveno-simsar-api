@@ -20,7 +20,11 @@
                         <td>{{ $report->reporter?->name ?? '—' }}</td>
                         <td>
                             @if ($report->reportable_type === \App\Models\Ad::class)
-                                {{ __('إعلان: :name', ['name' => $report->reportable->title ?? __('محذوف')]) }}
+                                @if ($report->reportable)
+                                    <a href="{{ route('site.ads.show', $report->reportable) }}" target="_blank">{{ __('إعلان: :name', ['name' => $report->reportable->title]) }}</a>
+                                @else
+                                    {{ __('إعلان: :name', ['name' => __('محذوف')]) }}
+                                @endif
                             @else
                                 {{ __('مستخدم: :name', ['name' => $report->reportable->name ?? __('محذوف')]) }}
                             @endif
@@ -40,6 +44,9 @@
                                     @csrf
                                     <button class="btn btn-muted" type="submit">{{ __('تجاهل') }}</button>
                                 </form>
+                                @if ($report->reportable instanceof \App\Models\Ad && $report->reportable->canBeRemoved())
+                                    @include('admin.partials.remove-ad', ['ad' => $report->reportable])
+                                @endif
                             @else
                                 <span class="muted">—</span>
                             @endif

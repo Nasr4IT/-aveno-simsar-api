@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Ad;
 use App\Notifications\AdApproved;
 use App\Notifications\AdRejected;
+use App\Services\AdRemovalService;
 use App\Services\PushNotificationService;
 use Illuminate\Http\Request;
 
@@ -59,6 +60,16 @@ class AdModerationController extends Controller
         $push->sendToUser($ad->user, 'تم رفض إعلانك', $ad->title, ['type' => 'ad_rejected', 'ad_id' => $ad->id]);
 
         return back()->with('status', __('تم رفض ":title".', ['title' => $ad->title]));
+    }
+
+    // Takes down an ad that's already public. Also posted from the reports page.
+    public function remove(Request $request, Ad $ad, AdRemovalService $removal)
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:500']]);
+
+        $removal->remove($ad, $request->user(), $data['reason']);
+
+        return back()->with('status', __('تمت إزالة ":title" وإبلاغ البائع بالسبب.', ['title' => $ad->title]));
     }
 
     // Sold/expired ads are outside the review workflow — see the matching

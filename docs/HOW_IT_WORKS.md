@@ -43,7 +43,7 @@ One account type, two roles: every person is a `User` row. Nothing structurally 
 - **Banned account** → `403` with `"تم إيقاف هذا الحساب"`. The Flutter app should show this message as a popup/dialog, not treat it like a generic error — that's the signal to tell the user their account was suspended and they need to contact support/wait for an admin to lift it.
 - Otherwise → same `{user, token}` shape as register.
 
-Once banned, a user is locked out **immediately**, not just on their next login — if they already had a token from before the ban, the admin's ban action revokes every one of that user's tokens at the moment of banning, so any screen they have open will start getting `401`s right away.
+Once banned, a user is locked out **immediately**, not just on their next login — if they already had a token from before the ban, the admin's ban action revokes every one of that user's tokens at the moment of banning, so any screen they have open will start getting `401`s right away. Their ads are hidden from everyone else for as long as the ban lasts.
 
 ---
 
@@ -183,7 +183,7 @@ These are in-app only right now (stored in the DB, fetched by polling `GET /noti
 
 What's in it, each gated by the `admin` role on top of normal auth:
 
-- **Moderate the ad queue** (`/admin-panel/ads`, or `GET/POST /admin/ads...`) — filter by status, approve with one click, or reject with a reason (becomes the `ad_rejected` notification the owner sees, push included). This is the only way an ad ever becomes publicly visible.
+- **Moderate the ad queue** (`/admin-panel/ads`, or `GET/POST /admin/ads...`) — filter by status, approve with one click, or reject with a reason (becomes the `ad_rejected` notification the owner sees, push included). An ad that is already live (or sold) has a **Remove ad** button instead, here and next to reports about it: same notification with `removed: true`, and the ad's open reports are closed. This is the only way an ad ever becomes publicly visible.
 - **Manage users** (`/admin-panel/users`, or `/admin/users...`) — search, ban/unban. Banning instantly revokes the user's tokens (§2) and is blocked entirely against another admin account — there's no way to ban (or accidentally self-ban) an admin through this.
 - **Manage categories** (`/admin-panel/categories`, or `/admin/categories...`) — create categories and add dynamic spec fields to them. This is exactly the mechanism from §6 — adding "trunk capacity" to the cars category is a form submission, not a deploy.
 - **Manage banners** (`/admin-panel/banners`, or `/admin/banners...`) — create/pause/delete sponsored banners (§15) with an actual image upload form, instead of needing Postman for something as simple as a file upload.

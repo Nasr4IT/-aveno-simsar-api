@@ -15,7 +15,7 @@ class HomeController extends Controller
         // Api\BannerController@index — the home screen of the app and of the
         // website show the same things.
         $categories = Category::with('children')
-            ->withCount(['ads' => fn ($q) => $q->where('status', 'approved')])
+            ->withCount(['ads' => fn ($q) => $q->approved()])
             ->whereNull('parent_id')
             ->where('is_active', true)
             ->orderBy('sort_order')

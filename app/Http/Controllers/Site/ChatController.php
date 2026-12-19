@@ -32,7 +32,7 @@ class ChatController extends Controller
 
     public function start(Request $request, Ad $ad)
     {
-        abort_unless($ad->status === 'approved', 404);
+        abort_unless($ad->isLive(), 404);
 
         if ($ad->user_id === $request->user()->id) {
             return back()->withErrors(['message' => __('لا يمكنك مراسلة نفسك.')]);

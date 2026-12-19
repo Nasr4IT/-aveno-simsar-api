@@ -47,7 +47,7 @@ class ChatController extends Controller
         // Matches AdController@show / FavoriteController@store: an ad that
         // isn't approved yet is invisible to everyone but its owner, so it
         // can't be messaged about either.
-        abort_unless($ad->status === 'approved', 404);
+        abort_unless($ad->isLive(), 404);
 
         abort_if($ad->user_id === $request->user()->id, 422, 'لا يمكنك مراسلة نفسك');
         abort_if($this->blocks->isBlockedBetween($request->user(), $ad->user_id), 403, __('لا يمكنك مراسلة هذا المستخدم.'));

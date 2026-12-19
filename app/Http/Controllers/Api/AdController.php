@@ -76,7 +76,7 @@ class AdController extends Controller
     // detail page.
     public function similar(Request $request, Ad $ad)
     {
-        abort_unless(in_array($ad->status, ['approved', 'sold'], true), 404);
+        abort_unless($ad->isPublic(), 404);
 
         return AdResource::collection($this->feed->similarTo($ad, 10, $request->user() ?? auth('sanctum')->user())->get());
     }
